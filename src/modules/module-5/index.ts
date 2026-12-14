@@ -40,6 +40,33 @@ export const module5: ModuleDefinition = {
       ],
       theory: [
         {
+          heading: 'Problems That Computers Cannot Solve (Hopcroft 8.1)',
+          body: 'Before studying how Turing Machines compute, Hopcroft Section 8.1 demonstrates why some well-defined problems have no algorithmic solution at all—establishing the theoretical limits of computation.',
+          bullets: [
+            'The Hello-World Problem: No general program or compiler can inspect an arbitrary source program P and decide whether P ever prints "hello, world" as its first output.',
+            'Counting / Diagonalization Barrier: There are only countably infinitely many valid computer programs (or Turing Machines), whereas there are uncountably many formal languages over Σ.',
+            'Alan Turing (1936) introduced the Turing Machine precisely to formalize "algorithm" and prove that problems like program termination and equivalence are undecidable.',
+          ],
+        },
+        {
+          heading: 'Working of the Basic Turing Machine (8 Marks)',
+          body: 'A basic Turing Machine acts as a Finite Control connected to a Read/Write (R/W) head moving over an infinite tape divided into cells. Each cell stores one symbol from tape alphabet Γ, with unused cells containing blank B.',
+          bullets: [
+            'Initial Setup: Input string w is placed on the tape, surrounded by blanks B; the R/W head starts at the leftmost symbol of w in initial state q₀.',
+            'Single Move δ(q, X) = (p, Y, D): Based on current state q and scanned symbol X, the finite control (1) switches to state p, (2) overwrites the cell with symbol Y ∈ Γ, and (3) moves the head Left (L), Right (R), or Stay (S).',
+            'Accept / Reject Outcomes: The machine halts and Accepts if it enters an accepting state q_f ∈ F. It halts and Rejects if δ(q, X) is undefined in a non-accepting state, or it may loop forever.',
+          ],
+          formalBlock:
+            '      ... | B | a | a | b | b | B | ...   (Infinite Tape divided into cells)\n' +
+            '                ^\n' +
+            '                |  R/W Head (moves L / R / S)\n' +
+            '          +-----+-----+\n' +
+            '          |  Finite   | ---> Accept (enters state ∈ F)\n' +
+            '          |  Control  |\n' +
+            '          |  (Q, δ)   | ---> Reject (undefined δ(q, X))\n' +
+            '          +-----------+',
+        },
+        {
           heading: 'Formal Definition of a Turing Machine (Hopcroft 8.2)',
           body: 'A deterministic single-tape Turing Machine consists of a finite control, an infinite tape divided into cells, and a read/write head capable of moving Left (L), Right (R), or Staying (S).',
           formalBlock:
@@ -229,7 +256,36 @@ export const module5: ModuleDefinition = {
       ],
       theory: [
         {
-          heading: 'Multi-Tape & Non-Deterministic Equivalence (Hopcroft 8.4)',
+          heading: 'Multitape Turing Machine — Definition, Move, Diagram & Equivalence (6 Marks)',
+          body: 'A k-tape Turing Machine extends the basic model with k infinite tapes and k independent Read/Write heads controlled by a single Finite Control. Initially, tape 1 holds the input w while tapes 2 through k contain blanks B.',
+          bullets: [
+            'One Move: Based on current state q and the k symbols (X₁, X₂, …, Xₖ) scanned simultaneously by the k heads, δ(q, X₁, …, Xₖ) = (p, (Y₁, D₁), …, (Yₖ, Dₖ)) transitions to state p, writes Yᵢ on each tape i, and moves each head independently in direction Dᵢ ∈ {L, R, S}.',
+            'Equivalence to 1-Tape TM: Every language accepted by a k-tape TM is also accepted by a standard 1-tape TM. A 1-tape TM simulates k tapes using 2k tracks (one track per tape’s symbols and one track marking each head position).',
+            'Time Efficiency: Each k-tape step takes O(n) sweeps on 1 tape, so k-tape TMs recognize the exact same RE languages while speeding up tasks such as {0ⁿ1ⁿ} from O(n²) to O(n).',
+          ],
+          formalBlock:
+            'Tape 1: ... | B | 0 | 0 | 1 | 1 | B | ...   <-- R/W Head 1\n' +
+            'Tape 2: ... | B | 0 | 0 | B | B | B | ...   <-- R/W Head 2\n' +
+            '                   |         |\n' +
+            '              +----+---------+----+\n' +
+            '              |  Finite Control   | ---> Accept / Reject\n' +
+            '              +-------------------+',
+        },
+        {
+          heading: 'Non-Deterministic Turing Machine — 7-Tuple, Set-Valued δ, Acceptance & Equivalence (5 Marks)',
+          body: 'A Non-Deterministic Turing Machine (NTM) has the same 7-tuple structure M = (Q, Σ, Γ, δ, q₀, B, F) as a DTM, except that its transition function returns a finite set of possible moves rather than at most one move.',
+          bullets: [
+            'Set-Valued Transition δ: For each (q, X) ∈ Q × Γ, δ(q, X) = {(p₁, Y₁, D₁), (p₂, Y₂, D₂), …, (pₘ, Yₘ, Dₘ)} is a finite set of (next state, write symbol, head move) triples.',
+            'Acceptance Rule: M accepts input w if there exists at least one computation path from initial configuration q₀w that reaches an accepting state q_f ∈ F (even if other branches reject or loop).',
+            'Equivalence to a Deterministic TM: A multi-tape DTM simulates an NTM by exploring its computation tree level-by-level via Breadth-First Search (BFS), guaranteeing it finds any accepting path without getting trapped in an infinite branch. Thus NTM ≡ DTM in language recognition power.',
+          ],
+          formalBlock:
+            'M = (Q, Σ, Γ, δ, q₀, B, F)\n' +
+            'δ : Q × Γ → P_finite(Q × Γ × {L, R, S})\n' +
+            'w ∈ L(M) ⇔ ∃ finite move sequence q₀w ⊢* α q_f β with q_f ∈ F',
+        },
+        {
+          heading: 'Multi-Tape, NTM & Linear Bounded Automata Summary (Hopcroft 8.4)',
           body: 'Neither adding multiple tapes nor allowing non-deterministic transitions increases the set of languages a TM can recognize—every Multi-Tape TM and every NTM can be simulated by a basic deterministic 1-Tape TM.',
           bullets: [
             'Multi-Tape TM: k tapes with independent heads; solves {0ⁿ1ⁿ} in O(n) steps vs O(n²) on 1 tape.',

@@ -11,18 +11,19 @@ export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponent
   const demo = TECHNIQUE_DEMOS.find((d) => d.id === selectedId) ?? TECHNIQUE_DEMOS[0];
   const [inputString, setInputString] = useState(demo.machine.defaultInput);
 
-  const handleSelectDemo = (id: typeof selectedId) => {
-    const next = TECHNIQUE_DEMOS.find((d) => d.id === id) ?? TECHNIQUE_DEMOS[0];
-    setSelectedId(id);
-    setInputString(next.machine.defaultInput);
-  };
-
   const result = useMemo(() => runTechniqueDemo(demo, inputString), [demo, inputString]);
 
   const player = useStepPlayer({
     totalSteps: result.steps.length,
     onReachEnd: onComplete,
   });
+
+  const handleSelectDemo = (id: typeof selectedId) => {
+    const next = TECHNIQUE_DEMOS.find((d) => d.id === id) ?? TECHNIQUE_DEMOS[0];
+    setSelectedId(id);
+    setInputString(next.machine.defaultInput);
+    player.reset();
+  };
 
   const currentStep = result.steps[player.stepIndex];
   const currentAnnotation = result.annotations[player.stepIndex];

@@ -13,12 +13,32 @@ import {
   type TMTransition,
 } from '../engine/turingMachine';
 
+function computeTapeAlphabet(
+  inputAlphabet: string[],
+  transitions: TMTransition[],
+  blankSymbol: string,
+): string[] {
+  const symbols = new Set<string>(inputAlphabet);
+  for (const t of transitions) {
+    if (t.readSymbol) symbols.add(t.readSymbol);
+    if (t.writeSymbol) symbols.add(t.writeSymbol);
+  }
+  symbols.add(blankSymbol);
+  return Array.from(symbols);
+}
+
 export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
   const [selectedPresetId, setSelectedPresetId] = useState<string>(TM_PRESETS[0].id);
   const [customMachine, setCustomMachine] = useState<TMDefinition>(() => ({
     ...TM_PRESETS[0],
     transitions: TM_PRESETS[0].transitions.map((t) => ({ ...t })),
   }));
+  const [alphabetText, setAlphabetText] = useState<string>(() =>
+    TM_PRESETS[0].inputAlphabet.join(','),
+  );
+  const [acceptStatesText, setAcceptStatesText] = useState<string>(() =>
+    TM_PRESETS[0].acceptStates.join(','),
+  );
   const [editorOpen, setEditorOpen] = useState(false);
   const [inputString, setInputString] = useState<string>(TM_PRESETS[0].defaultInput);
 
@@ -29,6 +49,16 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
     nextState: 'q1',
     writeSymbol: 'X',
     move: 'R',
+  });
+
+  const runResult = useMemo(
+    () => runTuringMachine(customMachine, inputString, 2000),
+    [customMachine, inputString],
+  );
+
+  const player = useStepPlayer({
+    totalSteps: runResult.steps.length,
+    onReachEnd: onComplete,
   });
 
   const handleSelectPreset = (presetId: string) => {
@@ -43,18 +73,11 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
       acceptStates: [...found.acceptStates],
       transitions: found.transitions.map((t) => ({ ...t })),
     });
+    setAlphabetText(found.inputAlphabet.join(','));
+    setAcceptStatesText(found.acceptStates.join(','));
     setInputString(found.defaultInput);
+    player.reset();
   };
-
-  const runResult = useMemo(
-    () => runTuringMachine(customMachine, inputString, 2000),
-    [customMachine, inputString],
-  );
-
-  const player = useStepPlayer({
-    totalSteps: runResult.steps.length,
-    onReachEnd: onComplete,
-  });
 
   const currentStep = runResult.steps[player.stepIndex];
 
@@ -72,29 +95,35 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
       const filtered = prev.transitions.filter(
         (t) => !(t.fromState === newRule.fromState.trim() && t.readSymbol === newRule.readSymbol.trim()),
       );
+      const nextTransitions = [
+        ...filtered,
+        {
+          fromState: newRule.fromState.trim(),
+          readSymbol: newRule.readSymbol.trim(),
+          nextState: newRule.nextState.trim(),
+          writeSymbol: newRule.writeSymbol.trim(),
+          move: newRule.move,
+        },
+      ];
       return {
         ...prev,
         states,
-        transitions: [
-          ...filtered,
-          {
-            fromState: newRule.fromState.trim(),
-            readSymbol: newRule.readSymbol.trim(),
-            nextState: newRule.nextState.trim(),
-            writeSymbol: newRule.writeSymbol.trim(),
-            move: newRule.move,
-          },
-        ],
+        transitions: nextTransitions,
+        tapeAlphabet: computeTapeAlphabet(prev.inputAlphabet, nextTransitions, prev.blankSymbol),
       };
     });
     player.reset();
   };
 
   const handleDeleteRule = (idx: number) => {
-    setCustomMachine((prev) => ({
-      ...prev,
-      transitions: prev.transitions.filter((_, i) => i !== idx),
-    }));
+    setCustomMachine((prev) => {
+      const nextTransitions = prev.transitions.filter((_, i) => i !== idx);
+      return {
+        ...prev,
+        transitions: nextTransitions,
+        tapeAlphabet: computeTapeAlphabet(prev.inputAlphabet, nextTransitions, prev.blankSymbol),
+      };
+    });
     player.reset();
   };
 
@@ -206,16 +235,22 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               </label>
               <input
                 type="text"
-                value={customMachine.inputAlphabet.join(',')}
+                value={alphabetText}
                 onChange={(e) => {
-                  const arr = e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean);
+                  const raw = e.target.value;
+                  setAlphabetText(raw);
+                  const arr = Array.from(
+                    new Set(
+                      raw
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    ),
+                  );
                   setCustomMachine((prev) => ({
                     ...prev,
                     inputAlphabet: arr,
-                    tapeAlphabet: Array.from(new Set([...arr, ...prev.tapeAlphabet])),
+                    tapeAlphabet: computeTapeAlphabet(arr, prev.transitions, prev.blankSymbol),
                   }));
                   player.reset();
                 }}
@@ -242,12 +277,18 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               </label>
               <input
                 type="text"
-                value={customMachine.acceptStates.join(',')}
+                value={acceptStatesText}
                 onChange={(e) => {
-                  const arr = e.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean);
+                  const raw = e.target.value;
+                  setAcceptStatesText(raw);
+                  const arr = Array.from(
+                    new Set(
+                      raw
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    ),
+                  );
                   setCustomMachine((prev) => ({ ...prev, acceptStates: arr }));
                   player.reset();
                 }}

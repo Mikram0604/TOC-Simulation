@@ -251,6 +251,7 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
                             .map((item, idx) => ({ ...item, index: idx + 1 })),
                         );
                         setSequence([]);
+                        setSearchResult(null);
                       }}
                       title="Remove domino"
                       className="mt-1 hidden text-[10px] text-ink-muted hover:text-reject group-hover:inline-flex"
