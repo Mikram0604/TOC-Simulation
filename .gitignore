@@ -1,0 +1,30 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Git internals
+.git/
+
+# Environment & Secrets (preserve .env.example)
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+
+# Debug Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Operating System & Editor Temporary Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+*.swo
