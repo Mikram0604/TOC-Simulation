@@ -819,7 +819,7 @@ export function mountStudio(host, initialTopic, publish) {
     position = 0,
     word = '',
     sectionWatch;
-  const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const reduced = () => typeof Element.prototype.animate !== 'function' || matchMedia('(prefers-reduced-motion:reduce)').matches;
   const stopLesson = () => {
     clearTimeout(timer);
     timer = null;
