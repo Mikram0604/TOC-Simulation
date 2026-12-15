@@ -6,7 +6,7 @@ A unified, interactive web-based virtual laboratory for **Theory of Computation*
 
 - **React 19** + **TypeScript**
 - **Vite**
-- **Tailwind CSS v4**
+- **Tailwind CSS v3**
 - **Lucide React**
 - **Vitest** (deterministic simulation engine unit tests)
 
@@ -32,7 +32,9 @@ Aligned strictly with the uploaded Module 5 syllabus (**Hopcroft, Motwani & Ullm
 4. **Experiment 4 — Undecidability & Post Correspondence Problem Explorer** (`9.1`, `9.2`)
    - Interactive Recursive vs. Recursively Enumerable vs. Non-RE language hierarchy & diagonalization ($L_d$) visual walkthrough, Halting Problem ($HM / IM$) contradiction explorer, and a real bounded **Post Correspondence Problem (PCP)** domino workbench preloaded with all worked examples from the syllabus notes.
 
-Modules 1–4 currently provide clean integration placeholder pages ready for each module owner to populate.
+## Module 2 · Regular expressions and regular languages
+
+[Module 2](src/modules/module-2/README.md) includes five experiments, 81 practice and past-paper entries, and a drag-and-drop ε-NFA editor with worked VTU answers. Open the regular expression to finite automaton experiment to try the editor.
 
 ## Scripts
 

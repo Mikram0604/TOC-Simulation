@@ -1,0 +1,82 @@
+<section id="builder">
+  <p>Drag a state into place. Pull its arrow handle to another state to connect them. Double-click a name to edit it.</p>
+  <div class="row actions"><button id="loadOriginal">Ends in abb</button><button id="loadUnclear">Try an unclear arrow</button><button id="blank">Start fresh</button><button id="export">Save rules</button></div>
+  <details id="importPane">
+    <summary>Import a diagram, PDF or transition list</summary>
+    <div id="inbox">
+      <div class="row"><label class="choose" for="sourceFile">Choose file</label><input id="sourceFile" type="file" accept="image/png,image/jpeg,image/webp,.txt,.md,.pdf">
+      <button id="detach" hidden>Remove file</button></div>
+      <p id="fileLabel">Drop a PNG, JPG, WebP, PDF or text file here. Files stay in this tab.</p>
+      <img id="sourceView" hidden alt="Your diagram for comparison"><a id="pdfLink" hidden target="_blank" rel="noopener noreferrer">Open PDF beside the editor</a>
+      <div class="row"><button id="interpret" hidden>Read image on this device</button><button id="cancelAI" hidden>Cancel</button></div>
+      <p id="fileInfo" role="status"></p>
+    </div>
+    <label for="sourceText"><b>Transition list</b></label>
+    <p>Use one rule per line in the order from, symbol, to. Use ε or eps for a free move and ? for an unclear symbol. A line containing only the word final means there are no accepting states.</p>
+    <textarea id="sourceText" rows="8" maxlength="4096" spellcheck="false"></textarea>
+    <div class="row tools"><button id="applyText" class="primary">Review this draft</button><button id="syncText">Copy current rules into box</button><span id="textStatus" role="alert"></span></div>
+  </details>
+  <div class="panel" id="board">
+    <div id="toolbox" class="row">
+      <div class="row toolbox-group">
+        <button id="addState" data-tool="add" title="Drag a state onto the canvas, or click to add"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>State</button>
+        <button id="connect" data-tool="arrow" aria-pressed="false" title="Drag from the selected state, or activate to draw between states"><svg viewBox="0 0 24 24"><path d="M4 19L20 4M10 4h10v10"/></svg>Arrow</button>
+        <button id="ring" data-tool="ring" title="Drop a ring on a state or toggle the selected state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.6"/></svg>Final</button>
+      </div>
+      <div class="row toolbox-group" id="symbols" aria-label="Arrow symbols"></div>
+      <div class="row toolbox-group" id="history">
+        <button id="undo" aria-label="Undo" title="Undo (Ctrl + Z)"><svg viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+        <button id="redo" aria-label="Redo" title="Redo (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg></button>
+        <button id="arrange" title="Space the states evenly"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Arrange</button>
+      </div>
+    </div>
+    <div id="scroller">
+      <svg id="graph" viewBox="0 0 960 350" role="group" tabindex="0" aria-label="Machine diagram. Drag state centers to move them and arrow handles to draw arrows."></svg>
+      <input id="inlineName" type="text" aria-label="State name" maxlength="5" autocomplete="off" spellcheck="false" hidden>
+      <span id="progress" aria-live="polite"></span>
+    </div>
+    <div id="selectionBar" class="row">
+      <b id="selectTitle" class="mono"></b>
+      <div id="stateTools" class="row">
+        <button id="editName" title="Double-click a state or press F2">Rename</button>
+        <button id="setStart">Set start</button>
+        <button id="finalToggle" aria-pressed="false">Make final</button>
+      </div>
+      <div id="edgeTools" class="row" hidden>
+        <button id="reverse">Reverse</button><button id="bend">Curve</button><button id="editRule">Edit rule</button>
+        <button id="deletePair" title="Remove all labels on this arrow" hidden>Delete arrow</button>
+      </div>
+      <button id="trash" title="Remove selection (Backspace or Delete)"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg><span id="trashText">Delete</span></button>
+    </div>
+  </div>
+  <p id="hint" role="status"></p>
+  <div id="notice" role="alert"></div>
+  <details id="formPane">
+    <summary>Alphabet, states &amp; transition list</summary>
+    <div id="inspector">
+      <section>
+        <div class="row"><label>Alphabet<input id="alphabet" value="ab" maxlength="12" spellcheck="false"></label><button id="setAlpha">Apply</button></div>
+        <div class="row"><label>State<select id="pick"></select></label><label>Name<input id="rename" maxlength="5" spellcheck="false"></label><button id="nameState">Rename</button></div>
+        <div class="row"><label class="check"><input id="finalState" type="checkbox"> Final state</label><button id="removeState">Delete state</button></div>
+      </section>
+      <section>
+        <small id="arrowLabel">New arrow</small>
+        <div class="row selects"><label>From<select id="from"></select></label><label>Reads<select id="letter"></select></label><label>To<select id="to"></select></label></div>
+        <div class="row"><button id="saveEdge" class="primary">Add arrow</button><button id="cancelEdge" hidden>Cancel edit</button></div>
+      </section>
+    </div>
+    <div id="arrows" class="row" aria-label="Edit an arrow"></div>
+  </details>
+  <div id="dragGhost" hidden></div>
+
+  <div id="checkDraft" hidden><label class="check"><input type="checkbox" id="checked"> I checked the start, final states, arrow directions and labels against my source.</label></div>
+  <div class="panel runbox">
+    <div class="row"><label for="trial"><b>Input word</b></label><input type="text" maxlength="48" id="trial" value="aabb" placeholder="ε" spellcheck="false" autocomplete="off" autocapitalize="off"><button id="epsilon">Use ε</button><button id="runDraft" class="primary">Trace word</button></div>
+    <p id="feedback" role="status"></p>
+    <div id="playbox" hidden>
+      <slot name="trace"></slot>
+      <div id="traceCard" aria-live="polite"></div>
+      <details id="result"><summary>VTU answer · Definition, table and trace</summary><div id="solution"></div></details>
+    </div>
+  </div>
+</section>

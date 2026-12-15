@@ -1,0 +1,12 @@
+<section id="learn" hidden>
+<div class="top"><div class="cap" id="eyebrow"></div><h1 id="title"></h1><p id="statement"></p><div id="sourceList"></div></div>
+<nav id="jump" aria-label="Lesson sections"><a href="#rules">Rules</a><a href="#explanation">Explanation</a><a href="#answer">Final expression</a><a href="#checker">String checker</a></nav>
+<section id="rules" class="paper"><div><h2>What must be true?</h2><div id="requirements"></div></div><div class="key"><strong>Symbols we’ll use</strong><div id="legend"></div></div></section>
+<div id="predict"></div><div id="explanation"><div class="flex lessonTitle"><h2>Build it step by step</h2><span class="muted">Scroll or use the controls</span></div><div id="steps"></div></div>
+<section class="paper" id="answer"><div class="cap">Final regular expression</div><div id="equation"></div><svg viewBox="0 0 450 64" aria-hidden="true" id="fork"><defs><marker id="point" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="var(--accent)"/></marker></defs><g stroke="var(--accent)" fill="none" stroke-width="2" marker-end="url(#point)"><path d="M225 2 Q225 17 150 24 T75 59"/><path d="M225 2V59"/><path d="M225 2 Q225 17 300 24 T375 59"/></g></svg><div id="branch"></div><p class="muted">Select an example to check it below.</p></section>
+<section class="paper" id="checker"><div class="cap">Try it yourself</div><h2>Check a string</h2>
+<form id="verifyForm"><input id="inputWord" aria-label="Test word" maxlength="16" placeholder="Empty string · ε, eps or epsilon" autocomplete="off" spellcheck="false"><button class="primary">Check string</button></form>
+<div class="row" id="samples"></div><div id="verifier" aria-live="polite"></div>
+<div id="playWord"><slot name="string"></slot></div>
+</section><div class="flex foot"><button id="list">← All questions</button><button id="topicNext">Regular Expression to FA</button><button id="following">Next question →</button></div></section>
+<dialog id="sourceScan"><div class="flex"><b id="sourceTitle"></b><button id="exitScan">Close ×</button></div><img id="noteImage" style="max-height:75vh;object-fit:contain" alt="Original exam paper"></dialog>
