@@ -348,6 +348,40 @@ article{scroll-margin-top:80px;margin-bottom:28px}.columns{grid-template-columns
 .mini10 svg{display:block;width:100%;height:auto;max-height:198px}
 .mini10 text{font:600 22px Consolas,var(--font-mono);dominant-baseline:central;text-anchor:middle}
 .mini10 .edgeLabel9{font-size:20px}
+/* The question menu and its preview float above the current simulation. */
+#questionPopup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--text);
+  font: 14px/1.4 var(--font-sans);
+}
+#questionOptions {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  background: var(--sheet);
+  border: 1px solid var(--sub);
+  box-shadow: 0 4px 14px #10182814;
+}
+#questionOptions [role=option] { padding: 5px 12px; cursor: pointer; }
+#questionOptions .hovered { background: var(--btn); color: var(--accent-primary-fg, white); }
+#questionPreview {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: none;
+  padding: 13px 15px 8px;
+  background: radial-gradient(var(--stroke) 0.85px, transparent 1px) 0 0/16px 16px, var(--sheet);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  box-shadow: 0 5px 22px #10182824;
+}
+#questionPreview .mini10 svg { max-height: min(190px, 55vh); }
 .preview10 .info10{min-width:0;display:grid;gap:6px}
 .preview10 .id10{display:flex;align-items:center;gap:10px;font-weight:650;font-size:13px;color:var(--accent)}
 .preview10 .id10 span:last-child{margin-left:auto;font-size:14px}

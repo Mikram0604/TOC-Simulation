@@ -1958,6 +1958,104 @@ export function mountStudio(host, initialTopic, publish) {
   }
   $('jump11').onchange = e => seekConversion(+e.target.value);
   $('select9').onchange = e => go(lessonKey(topic) + '-' + (+e.target.value + 1));
+  // Native option menus don't expose hovered rows. Keep the native picker on
+  // touch devices, for keyboard entry, and when there isn't room for a diagram.
+  const picker = $('select9');
+  const popup = $('questionPopup');
+  const options = $('questionOptions');
+  const preview = $('questionPreview');
+  const closePicker = () => {
+    if (popup.matches(':popover-open')) popup.hidePopover();
+  };
+  if (popup.showPopover && (initialTopic === 2 || initialTopic === 3)) {
+    const gap = 12;
+    let active = -1;
+    function highlight(index, keyboard = false) {
+      const row = options.children[index];
+      if (!row) return;
+      options.children[active]?.classList.remove('hovered');
+      active = index;
+      row.classList.add('hovered');
+      options.setAttribute('aria-activedescendant', row.id);
+      if (keyboard) row.scrollIntoView({ block: 'nearest' });
+      const question = problemGroups[topic][index];
+      preview.hidden = !question.links;
+      if (preview.hidden) return;
+      preview.firstElementChild.textContent = row.textContent;
+      const graph = originalGraph(buildAutomaton(question));
+      preview.lastElementChild.innerHTML = renderAutomaton(graph, 'preview9');
+      const y = row.getBoundingClientRect().top - 6;
+      preview.style.top = Math.max(gap, Math.min(y, innerHeight - preview.offsetHeight - gap)) + 'px';
+    }
+    function choose(index) {
+      closePicker();
+      picker.focus({ preventScroll: true });
+      if (index === picker.selectedIndex) return;
+      picker.selectedIndex = index;
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    picker.addEventListener('mousedown', e => {
+      if (e.button !== 0 || !matchMedia('(hover: hover)').matches || e.sourceCapabilities?.firesTouchEvents) return;
+      const box = picker.getBoundingClientRect();
+      const left = box.left - 2 * gap;
+      const right = innerWidth - box.right - 2 * gap;
+      const width = Math.min(390, Math.max(left, right));
+      if (width < 255) return;
+      e.preventDefault();
+      active = -1;
+      preview.hidden = true;
+      preview.style.width = width + 'px';
+      preview.style.left = (left >= width ? box.left - width - gap : box.right + gap) + 'px';
+      options.replaceChildren(...Array.from(picker.options, (item, i) => {
+        const row = document.createElement('div');
+        row.textContent = item.text;
+        row.id = 'questionOption' + i;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', String(item.selected));
+        row.onmouseenter = () => highlight(i);
+        row.onclick = () => choose(i);
+        return row;
+      }));
+      const below = innerHeight - box.bottom;
+      const above = box.top;
+      const up = below < picker.length * 36 && above > below;
+      popup.style.left = box.left + 'px';
+      popup.style.width = box.width + 'px';
+      options.style.maxHeight = Math.max(80, (up ? above : below) - gap) + 'px';
+      popup.showPopover();
+      popup.style.top = (up ? box.top - popup.offsetHeight : box.bottom) + 'px';
+      options.focus({ preventScroll: true });
+      options.scrollTop = 0;
+      options.children[picker.selectedIndex].classList.add('hovered');
+      active = picker.selectedIndex;
+      options.setAttribute('aria-activedescendant', options.children[active].id);
+    }, { signal });
+    options.onmouseleave = () => { preview.hidden = true; };
+    options.onscroll = () => {
+      if (!preview.hidden) highlight(active);
+    };
+    options.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Tab' || e.key === 'Escape') {
+        closePicker();
+        picker.focus({ preventScroll: true });
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        choose(active);
+        return;
+      }
+      const index = { ArrowUp: active - 1, ArrowDown: active + 1, Home: 0, End: picker.length - 1 }[e.key];
+      if (index !== undefined) {
+        e.preventDefault();
+        highlight(index, true);
+      }
+    };
+    window.addEventListener('resize', closePicker, { signal });
+    window.addEventListener('scroll', closePicker, { signal });
+    window.addEventListener('hashchange', closePicker, { signal });
+  }
   const surface = root;
   function switchTheme(dark) {
     surface.dataset.theme = dark ? 'night' : 'day';
