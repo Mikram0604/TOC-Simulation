@@ -5,6 +5,7 @@ import conversion from './conversion.html?raw';
 import css from './studio.css?inline';
 import { currentLesson, lessonUrl, banks as bankNames } from '../data/topics';
 import { paperUrl } from '../data/papers';
+import { languageQuestions } from '../data/languageQuestions';
 import { questions, alphabet, stories, branches, rules, formulas, inspectWord, reading, refs, citations, sourcesFor, partsFor } from '../engine/languages';
 import { labs, fmt, names, machine, teachRun, witnessFrames, guidedIndex, firstRE, guidedRE } from '../engine/automata';
 import { conversionProblems, buildAutomaton, eliminateStates, kleeneTables, verifyEquivalence, traceConversion, emptySet, epsilon, groupExpression } from '../engine/conversions';
@@ -1140,7 +1141,7 @@ export function mountStudio(host, initialTopic, publish) {
     showSources('sourceList', refs[i]);
     predict(i);
     text('title', q[0]);
-    text('statement', q[1]);
+    text('languageQuestion', languageQuestions[i]);
     text('eyebrow', 'Regular expressions  /  Question ' + String(i + 1).padStart(2, '0') + '  /  {' + (alphabet(i).length > 5 ? 'a … z' : alphabet(i).split('').join(', ')) + '}');
     $('requirements').innerHTML = rules[i].map(s => '<p><b>✓</b>' + s + '</p>').join('');
     $('legend').innerHTML = [['+', 'choose either'], ['*', 'zero or more'], ['( )', 'keep together'], ['ε', 'empty string'], [alphabet(i).slice(0, 2), 'write in order']].map(([a, b]) => '<span><i>' + a + '</i>' + b + '</span>').join('');
@@ -1789,7 +1790,7 @@ export function mountStudio(host, initialTopic, publish) {
     for (const id of ['lessonHead', 'reverse', 'player9']) visible(id, true);
     $('select9').replaceChildren(...group.map((v, index) => new Option(String(index + 1).padStart(2, '0') + ' · ' + v.title, index)));
     $('select9').value = i;
-    text('chapter11', 'Module 02  /  Topic 0' + (t + 1));
+    text('chapter11', 'Module 02  /  Experiment ' + (t + 1));
     text('title11', topicNames[t]);
     text('pin', q.title);
     text('origin', (t === 3 ? 'Kleene' : t === 4 ? 'Pumping lemma' : 'Elimination') + ' · ' + (i + 1) + ' / ' + group.length);

@@ -22,7 +22,8 @@ article{scroll-margin-top:80px;margin-bottom:28px}.columns{grid-template-columns
 @container (max-width:760px){#home .top{margin:23px 0 18px}.question{grid-template-columns:33px 1fr 12px;gap:10px;padding:16px 11px}.number{width:33px;height:37px;font-size:16px;border-radius:10px}.question strong{font-size:16px}.question .desc{font-size:15px}.searchbox{padding:8px 9px;gap:7px}.searchbox button{padding:5px 7px;font-size:12px}.searchbox input{font-size:14px}#tabs button{font-size:13px;padding:7px 9px}#filters{gap:4px}#total{font-size:12px}#lessonHead{font-size:12px}#origin{font-size:12px;text-align:right;max-width:48%}.rail{gap:3px}.rail .arrow{width:24px}.node{width:42px;font-size:25px}.buttons button{min-width:0;font-size:12px;padding:8px!important}.result{padding:21px 10px}.player .flex small{font-size:10px}.player .position{font-size:11px}.why{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 #learn{padding-bottom:24px;--paper:var(--sheet);--pink:var(--error)}
-#learn .top{margin:24px 0 15px}#learn h1{text-wrap:balance;font-size:clamp(32px,4vw,48px)}#statement{font:20px/1.55 var(--font-sans);color:var(--sub)}
+#learn .top{margin:24px 0 15px}#learn h1{text-wrap:balance;font-size:clamp(32px,4vw,48px)}#statement{font:20px/1.55 var(--font-sans);color:var(--text);text-wrap:pretty}
+#languageQuestion{font-weight:700}
 #learn #jump{display:flex;gap:6px;border-bottom:1px solid var(--stroke);margin-bottom:20px;padding:8px 0;background:color-mix(in srgb,var(--canvas) 96%,transparent);backdrop-filter:blur(9px);z-index:6}
 #jump a{font:600 14px/1.4 var(--font-sans);flex:0 1 auto;border:none;border-radius:8px;padding:9px 18px;color:var(--sub);text-align:center}
 #jump a[aria-current=step]{background:var(--tint);color:var(--accent)}
