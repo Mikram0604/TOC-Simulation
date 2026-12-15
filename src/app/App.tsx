@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from '@/app/Dashboard';
 import { ModulePage } from '@/app/ModulePage';
 import {
@@ -32,10 +32,13 @@ export function App() {
       ? getModuleById(route.moduleId)
       : undefined;
 
-  const expMatch =
-    route.kind === 'experiment'
-      ? getExperimentById(route.moduleId, route.experimentId)
-      : undefined;
+  // Progress updates rerender the shell. Keep the match stable until the route changes.
+  const moduleId = route.kind === 'experiment' ? route.moduleId : undefined;
+  const experimentId = route.kind === 'experiment' ? route.experimentId : undefined;
+  const expMatch = useMemo(
+    () => moduleId && experimentId ? getExperimentById(moduleId, experimentId) : undefined,
+    [moduleId, experimentId],
+  );
 
   // Record recently visited experiment
   useEffect(() => {
