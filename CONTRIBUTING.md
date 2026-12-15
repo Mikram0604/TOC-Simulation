@@ -6,7 +6,7 @@ This repository hosts the unified **Theory of Computation — Interactive Virtua
 
 1. Each member must work on their assigned module branch.
 2. **Module 1** member works on `feature/module-1`.
-3. **Module 2** member works on `feature/module-2`.
+3. **Module 2** · Suman Nayak ([@Spryzen777](https://github.com/Spryzen777)) maintains [Regular Expressions and Regular Languages](src/modules/module-2/README.md) on `feature/module-2`. This includes the question bank, automata editor, simulations, worked answers and engine tests.
 4. **Module 3** member works on `feature/module-3`.
 5. **Module 4** member works on `feature/module-4`.
 6. **Module 5** member works on `feature/module-5`.
