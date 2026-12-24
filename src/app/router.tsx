@@ -27,11 +27,15 @@ export function parseHashRoute(hash: string): LabRoute {
   }
 
   if (parts.length >= 2 && parts[1]) {
-    return {
-      kind: 'experiment',
-      moduleId: maybeModule,
-      experimentId: decodeURIComponent(parts[1]),
-    };
+    try {
+      return {
+        kind: 'experiment',
+        moduleId: maybeModule,
+        experimentId: decodeURIComponent(parts[1]),
+      };
+    } catch {
+      return { kind: 'dashboard' };
+    }
   }
 
   return { kind: 'module', moduleId: maybeModule };

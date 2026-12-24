@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Dashboard } from '@/app/Dashboard';
 import { ModulePage } from '@/app/ModulePage';
 import {
@@ -13,9 +13,35 @@ import { Navbar } from '@/components/Navbar';
 import { Sidebar } from '@/components/Sidebar';
 import { useLabProgress } from '@/shared/hooks/useLabProgress';
 
+const SIDEBAR_COLLAPSED_KEY = 'toc_virtual_lab_sidebar_collapsed_v1';
+
+function getInitialSidebarCollapsed(): boolean {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage access errors
+  }
+  return typeof window !== 'undefined' ? window.innerWidth < 1024 : false;
+}
+
 export function App() {
   const { route, navigate } = useHashRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(getInitialSidebarCollapsed);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage quota or private browsing errors
+      }
+      return next;
+    });
+  }, []);
   const {
     progress,
     isCompleted,
@@ -25,7 +51,21 @@ export function App() {
   } = useLabProgress();
 
   const totalExperimentsCount = getTotalExperimentCount();
-  const completedCount = Object.values(progress.completedExperiments).filter(Boolean).length;
+  const completedCount = MODULES.reduce(
+    (sum, mod) => sum + mod.experiments.filter((exp) => isCompleted(mod.id, exp.id)).length,
+    0,
+  );
+  const activeRecentExperiments = progress.recentExperiments
+    .map((entry) => {
+      const match = getExperimentById(entry.moduleId, entry.experimentId);
+      if (!match) return null;
+      return {
+        ...entry,
+        title: `Exp ${match.experiment.number}: ${match.experiment.title}`,
+        moduleTitle: `Module ${match.module.number}`,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   const activeModule =
     route.kind === 'module' || route.kind === 'experiment'
@@ -47,12 +87,15 @@ export function App() {
         moduleTitle: `Module ${expMatch.module.number}`,
       });
     }
-  }, [expMatch, recordRecentExperiment]);
+  }, [expMatch?.module.id, expMatch?.experiment.id, recordRecentExperiment]);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <Navbar
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
+        isMobileOpen={sidebarOpen}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
         onNavigate={navigate}
         activeModule={activeModule}
         activeExperiment={expMatch?.experiment}
@@ -65,6 +108,7 @@ export function App() {
           modules={MODULES}
           route={route}
           isOpen={sidebarOpen}
+          isCollapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onNavigate={navigate}
           isCompleted={isCompleted}
@@ -74,7 +118,7 @@ export function App() {
           {route.kind === 'dashboard' && (
             <Dashboard
               modules={MODULES}
-              recentExperiments={progress.recentExperiments}
+              recentExperiments={activeRecentExperiments}
               completedCount={completedCount}
               totalExperimentsCount={totalExperimentsCount}
               isCompleted={isCompleted}
@@ -115,7 +159,7 @@ export function App() {
           {route.kind === 'experiment' && !expMatch && (
             <Dashboard
               modules={MODULES}
-              recentExperiments={progress.recentExperiments}
+              recentExperiments={activeRecentExperiments}
               completedCount={completedCount}
               totalExperimentsCount={totalExperimentsCount}
               isCompleted={isCompleted}

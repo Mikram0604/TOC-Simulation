@@ -1,8 +1,95 @@
 import { describe, expect, it } from 'vitest';
+import { buildHashUrl, parseHashRoute } from '@/app/router';
+import {
+  EXP1_QUESTION_BANK,
+  EXP2_QUESTION_BANK,
+  EXP3_QUESTION_BANK,
+} from '../../data/questionBank';
 import { runLBAanbncn, runNTMContainsAba, runTwoTape0n1n } from '../extensions';
-import { runTechniqueDemo, TECHNIQUE_DEMOS } from '../programmingTechniques';
-import { runTuringMachine, TM_PRESETS, type TMDefinition } from '../turingMachine';
-import { boundedSearchPCP, evaluatePCPSequence, PCP_PRESETS } from '../undecidability';
+import { MAX_INPUT_LENGTH, runTuringMachine, TM_PRESETS, type TMDefinition } from '../turingMachine';
+import {
+  boundedSearchPCP,
+  buildPCPWalkthrough,
+  evaluatePCPSequence,
+  LANGUAGE_CLASSIFICATIONS,
+  PCP_PRESETS,
+} from '../undecidability';
+
+import { module5 } from '../../index';
+import { getExperimentById } from '@/app/ModuleRegistry';
+
+describe('Module 5 — revised syllabus', () => {
+  it('registers exactly three numbered experiments and resolves each route', () => {
+    expect(module5.experiments.map(exp => exp.number)).toEqual([1, 2, 3]);
+    for (const exp of module5.experiments) {
+      const route = { kind: 'experiment', moduleId: module5.id, experimentId: exp.id } as const;
+      expect(parseHashRoute(buildHashUrl(route))).toEqual(route);
+      expect(getExperimentById(module5.id, exp.id)?.experiment).toBe(exp);
+    }
+  });
+
+  it('replays every worked TM trace and validates sample verdicts and transitions', () => {
+    for (const preset of TM_PRESETS) {
+      const question = EXP1_QUESTION_BANK.flatMap(group => group.questions)
+        .find(q => q.launchConfig?.presetId === preset.id)!;
+      const run = runTuringMachine(preset, question.launchConfig!.input!);
+      expect(run.outcome).toBe('accepted');
+      expect(question.diagramOrTable).toContain(run.steps.map(s => s.instantaneousDescription).join(' ⊢ '));
+      const keys = preset.transitions.map(t => [t.fromState, t.readSymbol].join(':'));
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const sample of preset.sampleInputs) {
+        const result = runTuringMachine(preset, sample.value);
+        expect(result.outcome).toBe(sample.expected);
+        result.steps.slice(1).forEach((step, index) => {
+          const before = result.steps[index];
+          const rule = step.appliedTransition!;
+          expect(rule.fromState).toBe(before.state);
+          expect(rule.readSymbol).toBe(before.tape[before.headIndex]);
+          expect(step.tape[before.headIndex]).toBe(rule.writeSymbol);
+          expect(step.state).toBe(rule.nextState);
+          expect(step.headIndex).toBe(before.headIndex + { L: -1, S: 0, R: 1 }[rule.move]);
+        });
+      }
+    }
+  });
+
+  it('treats whitespace as invalid and limits input before building the history', () => {
+    expect(runTuringMachine(TM_PRESETS[0], ' 01').outcome).toBe('error');
+    expect(runTuringMachine(TM_PRESETS[0], '0'.repeat(MAX_INPUT_LENGTH + 1)).steps).toHaveLength(0);
+    expect(runTuringMachine(TM_PRESETS[0], '0'.repeat(40) + '1'.repeat(40)).outcome).toBe('step_limit');
+  });
+
+  it('keeps the last snapshot consistent with a capped extension run', () => {
+    for (const result of [runTwoTape0n1n('0011', 1), runLBAanbncn('abc', 1)]) {
+      expect(result.outcome).toBe('step_limit');
+      expect(result.steps.at(-1)?.outcome).toBe('step_limit');
+      expect(result.steps.at(-1)?.explanation).toContain('unknown');
+    }
+  });
+
+  it('checks both strings and the stated verdict of every PCP demo', () => {
+    for (const preset of PCP_PRESETS) {
+      const question = EXP3_QUESTION_BANK.flatMap(group => group.questions)
+        .find(q => q.launchConfig?.presetId === preset.id)!;
+      expect(question.launchConfig?.sequence).toEqual(preset.demoSequence);
+      const end = buildPCPWalkthrough(preset.dominoes, preset.demoSequence).at(-1)!;
+      expect(end.isMatch).toBe(preset.hasKnownSolution);
+      expect(question.solutionSteps.join(' ')).toContain(end.topString);
+      expect(question.solutionSteps.join(' ')).toContain(end.bottomString);
+      if (!preset.hasKnownSolution) {
+        expect(preset.dominoes.every(d => d.top.length > d.bottom.length)).toBe(true);
+      }
+    }
+  });
+
+  it('rejects missing indices and never counts an empty sequence or exceeds a zero depth bound', () => {
+    const tiles = [{ index: 1, top: 'x', bottom: 'x' }];
+    expect(() => evaluatePCPSequence(tiles, [1, 2])).toThrow(RangeError);
+    expect(evaluatePCPSequence(tiles, []).isMatch).toBe(false);
+    expect(boundedSearchPCP(tiles, 0).found).toBe(false);
+    expect(boundedSearchPCP(tiles, 1, 1).sequence).toEqual([1]);
+  });
+});
 
 describe('Module 5 — Basic Turing Machine Engine', () => {
   it('accepts and rejects L = {0^n 1^n | n >= 1} accurately including empty input', () => {
@@ -44,6 +131,31 @@ describe('Module 5 — Basic Turing Machine Engine', () => {
     expect(runTuringMachine(tm, 'aabcc').outcome).toBe('rejected');
     expect(runTuringMachine(tm, 'acb').outcome).toBe('rejected');
     expect(runTuringMachine(tm, '').outcome).toBe('rejected');
+  });
+
+  it('accepts and rejects L = {a^n b^n c^n | n >= 0}', () => {
+    const tm = TM_PRESETS.find((m) => m.id === 'tm-anbncn-ge0')!;
+    expect(runTuringMachine(tm, '').outcome).toBe('accepted');
+    expect(runTuringMachine(tm, 'abc').outcome).toBe('accepted');
+    expect(runTuringMachine(tm, 'aabbcc').outcome).toBe('accepted');
+    expect(runTuringMachine(tm, 'aabbc').outcome).toBe('rejected');
+  });
+
+  it('accepts and rejects Strings over {0,1} containing 001', () => {
+    const tm = TM_PRESETS.find((m) => m.id === 'tm-contains-001')!;
+    expect(runTuringMachine(tm, '10010').outcome).toBe('accepted');
+    expect(runTuringMachine(tm, '001').outcome).toBe('accepted');
+    expect(runTuringMachine(tm, '0101').outcome).toBe('rejected');
+    expect(runTuringMachine(tm, '').outcome).toBe('rejected');
+  });
+
+  it('falls back to dashboard on malformed URI hash in router', () => {
+    expect(parseHashRoute('#/module-5/%E0%A4%A')).toEqual({ kind: 'dashboard' });
+    expect(parseHashRoute('#/module-5/exp-1-turing-machine')).toEqual({
+      kind: 'experiment',
+      moduleId: 'module-5',
+      experimentId: 'exp-1-turing-machine',
+    });
   });
 
   it('accepts and rejects Palindromes over {a, b}', () => {
@@ -95,27 +207,6 @@ describe('Module 5 — Basic Turing Machine Engine', () => {
     const loopRes = runTuringMachine(loopingTM, '0', 50);
     expect(loopRes.outcome).toBe('step_limit');
     expect(loopRes.steps.length).toBe(51);
-  });
-});
-
-describe('Module 5 — Programming Techniques Engines', () => {
-  it('executes all four programming technique demonstrations correctly', () => {
-    const fc = TECHNIQUE_DEMOS.find((d) => d.id === 'finite-control')!;
-    expect(runTechniqueDemo(fc, 'abba').outcome).toBe('accepted');
-    expect(runTechniqueDemo(fc, 'abb').outcome).toBe('rejected');
-
-    const mark = TECHNIQUE_DEMOS.find((d) => d.id === 'marking-tape')!;
-    expect(runTechniqueDemo(mark, '1001').outcome).toBe('accepted');
-    expect(runTechniqueDemo(mark, '101').outcome).toBe('rejected');
-
-    const shift = TECHNIQUE_DEMOS.find((d) => d.id === 'shifting-over')!;
-    const shiftRes = runTechniqueDemo(shift, '011');
-    expect(shiftRes.outcome).toBe('accepted');
-    const finalTape = shiftRes.steps[shiftRes.steps.length - 1].tape.join('');
-    expect(finalTape).toContain('#011');
-
-    const track = TECHNIQUE_DEMOS.find((d) => d.id === 'multi-track')!;
-    expect(runTechniqueDemo(track, '1011').outcome).toBe('accepted');
   });
 });
 
@@ -182,5 +273,55 @@ describe('Module 5 — Post Correspondence Problem (PCP) Engine', () => {
 
     // Bounded search finds Q2 solution automatically
     expect(boundedSearchPCP(q2.dominoes, 6, 2000).found).toBe(true);
+  });
+
+  it('builds step-by-step PCP walkthroughs accurately for matching and non-matching sequences', () => {
+    const ex1 = PCP_PRESETS.find((p) => p.id === 'pcp-notes-ex1')!;
+    const steps = buildPCPWalkthrough(ex1.dominoes, [1, 2, 1, 3]);
+    expect(steps).toHaveLength(5);
+    expect(steps[0].topString).toBe('');
+    expect(steps[1].selectedDominoIndex).toBe(1);
+    expect(steps[1].topString).toBe('aa');
+    expect(steps[1].bottomString).toBe('aab');
+    expect(steps[1].commonPrefixLength).toBe(2);
+    expect(steps[1].isValidPrefix).toBe(true);
+    expect(steps[4].topString).toBe('aabbaaabb');
+    expect(steps[4].bottomString).toBe('aabbaaabb');
+    expect(steps[4].isMatch).toBe(true);
+
+    const q5 = PCP_PRESETS.find((p) => p.id === 'pcp-notes-q5')!;
+    const failSteps = buildPCPWalkthrough(q5.dominoes, [2, 1, 3, 2]);
+    const finalStep = failSteps[failSteps.length - 1];
+    expect(finalStep.topString).toBe('bababbbaaabab');
+    expect(finalStep.bottomString).toBe('babbabba');
+    expect(finalStep.isMatch).toBe(false);
+    expect(finalStep.isValidPrefix).toBe(false);
+    expect(finalStep.firstMismatchIndex).toBe(3);
+  });
+
+  it('validates Question Bank entries reference valid presets, unique IDs, and no removed topics', () => {
+    const allGroups = [
+      ...EXP1_QUESTION_BANK,
+      ...EXP2_QUESTION_BANK,
+      ...EXP3_QUESTION_BANK,
+    ];
+    const allIds = allGroups.flatMap((g) => g.questions.map((q) => q.id));
+    expect(new Set(allIds).size).toBe(allIds.length);
+
+    const tmIds = new Set(TM_PRESETS.map((p) => p.id));
+    for (const q of EXP1_QUESTION_BANK.flatMap((g) => g.questions)) {
+      if (q.launchConfig?.presetId) {
+        expect(tmIds.has(q.launchConfig.presetId)).toBe(true);
+      }
+    }
+
+    const pcpIds = new Set(PCP_PRESETS.map((p) => p.id));
+    for (const q of EXP3_QUESTION_BANK.flatMap((g) => g.questions)) {
+      if (q.launchConfig?.presetId) {
+        expect(pcpIds.has(q.launchConfig.presetId)).toBe(true);
+      }
+    }
+
+    expect(LANGUAGE_CLASSIFICATIONS.every((item) => item.id !== 'lang-ld' && item.id !== 'lang-co-halt')).toBe(true);
   });
 });

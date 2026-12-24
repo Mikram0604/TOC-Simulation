@@ -1,5 +1,5 @@
-import { AlertTriangle, CheckCircle2, GitBranch, Layers, ShieldCheck, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, GitBranch, Layers, Play, ShieldCheck, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { SimulationControls } from '@/components/SimulationControls';
 import { useStepPlayer } from '@/shared/hooks/useStepPlayer';
 import type { SimulationComponentProps } from '@/shared/types';
@@ -8,11 +8,15 @@ import { runLBAanbncn, runNTMContainsAba, runTwoTape0n1n } from '../engine/exten
 
 type ExtensionMode = 'multitape' | 'ntm' | 'lba';
 
-export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
+export function Exp3ExtensionsSim({
+  onComplete,
+  launchRequest,
+}: SimulationComponentProps) {
   const [mode, setMode] = useState<ExtensionMode>('multitape');
   const [multiInput, setMultiInput] = useState('000111');
   const [ntmInput, setNtmInput] = useState('aababa');
   const [lbaInput, setLbaInput] = useState('aabbcc');
+  const [pendingAutoPlayMode, setPendingAutoPlayMode] = useState<ExtensionMode | null>(null);
 
   /* --- 1. Multi-Tape TM --- */
   const multiResult = useMemo(() => runTwoTape0n1n(multiInput), [multiInput]);
@@ -26,7 +30,12 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
 
   /* --- 2. NTM --- */
   const ntmResult = useMemo(() => runNTMContainsAba(ntmInput), [ntmInput]);
-  const [selectedDepth, setSelectedDepth] = useState<number>(0);
+  const ntmPlayer = useStepPlayer({
+    totalSteps: ntmResult.maxDepth + 1,
+    baseIntervalMs: 750,
+    onReachEnd: onComplete,
+  });
+  const [showAllDepths, setShowAllDepths] = useState(false);
 
   /* --- 3. LBA --- */
   const lbaResult = useMemo(() => runLBAanbncn(lbaInput), [lbaInput]);
@@ -37,6 +46,56 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
   const lbaStep = lbaResult.steps[lbaPlayer.stepIndex];
   const lbaAtEnd =
     lbaResult.steps.length > 0 && lbaPlayer.stepIndex === lbaResult.steps.length - 1;
+
+  useEffect(() => {
+    if (mode !== 'ntm') ntmPlayer.pause();
+    if (mode !== 'multitape') multiPlayer.pause();
+    if (mode !== 'lba') lbaPlayer.pause();
+  }, [mode, ntmPlayer.pause, multiPlayer.pause, lbaPlayer.pause]);
+
+  useEffect(() => {
+    if (pendingAutoPlayMode === 'multitape' && multiResult.steps.length > 1) {
+      setPendingAutoPlayMode(null);
+      multiPlayer.reset();
+      multiPlayer.play();
+    } else if (pendingAutoPlayMode === 'ntm' && ntmResult.maxDepth > 0) {
+      setPendingAutoPlayMode(null);
+      setShowAllDepths(false);
+      ntmPlayer.reset();
+      ntmPlayer.play();
+    } else if (pendingAutoPlayMode === 'lba' && lbaResult.steps.length > 1) {
+      setPendingAutoPlayMode(null);
+      lbaPlayer.reset();
+      lbaPlayer.play();
+    }
+  }, [
+    pendingAutoPlayMode,
+    multiResult.steps.length,
+    ntmResult.maxDepth,
+    lbaResult.steps.length,
+    multiPlayer,
+    ntmPlayer,
+    lbaPlayer,
+  ]);
+
+  useEffect(() => {
+    if (!launchRequest?.mode) return;
+    const targetMode = launchRequest.mode as ExtensionMode;
+    if (targetMode !== 'multitape' && targetMode !== 'ntm' && targetMode !== 'lba') return;
+    setMode(targetMode);
+    if (targetMode === 'multitape') {
+      setMultiInput(launchRequest.input ?? '000111');
+    } else if (targetMode === 'ntm') {
+      setNtmInput(launchRequest.input ?? 'aababa');
+      setShowAllDepths(false);
+    } else if (targetMode === 'lba') {
+      setLbaInput(launchRequest.input ?? 'aabbcc');
+    }
+    if (launchRequest.autoPlay) {
+      setPendingAutoPlayMode(targetMode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launchRequest?.nonce]);
 
   return (
     <div className="space-y-4">
@@ -200,6 +259,9 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                       <div className="font-mono text-xs text-accent">{multiStep.ruleLabel}</div>
                       <p className="mt-1 text-sm text-ink">{multiStep.explanation}</p>
                     </div>
+                    {multiAtEnd && multiResult.outcome === 'step_limit' && (
+                      <span className="text-xs font-semibold text-warn">STEP LIMIT</span>
+                    )}
                     {multiAtEnd && multiResult.outcome === 'accepted' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-3 py-1 text-xs font-bold text-accept">
                         <CheckCircle2 className="h-4 w-4" /> ACCEPTED
@@ -226,16 +288,31 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
               <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                 NTM Language: L = {'{'}w ∈ {'{'}a,b{'}'}* | w contains "aba"{'}'} (Guess-and-Verify)
               </label>
-              <input
-                type="text"
-                maxLength={30}
-                value={ntmInput}
-                onChange={(e) => {
-                  setNtmInput(e.target.value);
-                  setSelectedDepth(0);
-                }}
-                className="w-full rounded-md border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={ntmInput}
+                  onChange={(e) => {
+                    setNtmInput(e.target.value);
+                    setShowAllDepths(false);
+                    ntmPlayer.reset();
+                  }}
+                  className="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={ntmResult.maxDepth === 0}
+                  onClick={() => {
+                    setShowAllDepths(false);
+                    setPendingAutoPlayMode('ntm');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Play BFS</span>
+                </button>
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {['aababa', 'aba', 'aabbb', 'baba'].map((s) => (
@@ -244,7 +321,8 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                   type="button"
                   onClick={() => {
                     setNtmInput(s);
-                    setSelectedDepth(0);
+                    setShowAllDepths(false);
+                    ntmPlayer.reset();
                   }}
                   className="rounded border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs hover:bg-elevated"
                 >
@@ -261,10 +339,38 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
             </div>
           ) : (
             <div className="space-y-3">
+              <SimulationControls
+                stepIndex={ntmPlayer.stepIndex}
+                totalSteps={ntmResult.maxDepth + 1}
+                isPlaying={ntmPlayer.isPlaying}
+                speed={ntmPlayer.speed}
+                onPrev={() => {
+                  setShowAllDepths(false);
+                  ntmPlayer.prev();
+                }}
+                onNext={() => {
+                  setShowAllDepths(false);
+                  ntmPlayer.next();
+                }}
+                onTogglePlay={() => {
+                  setShowAllDepths(false);
+                  ntmPlayer.togglePlay();
+                }}
+                onReset={() => {
+                  setShowAllDepths(false);
+                  ntmPlayer.reset();
+                }}
+                onChangeSpeed={ntmPlayer.setSpeed}
+                onJumpTo={(idx) => {
+                  setShowAllDepths(false);
+                  ntmPlayer.jumpTo(idx);
+                }}
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-3">
                 <div className="text-xs text-ink-secondary">
                   An NTM accepts if <strong>at least one branch</strong> in its computation tree reaches{' '}
-                  <span className="font-mono font-semibold text-ink">qf</span>. A DTM simulates this by exploring the tree level-by-level (BFS).
+                  <span className="font-mono font-semibold text-ink">qf</span>. Stepping through BFS levels 0 → {ntmResult.maxDepth} shows how a DTM explores all non-deterministic branches level-by-level.
                 </div>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
@@ -296,9 +402,9 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                 <span className="text-xs font-semibold text-ink-muted">Inspect BFS Depth:</span>
                 <button
                   type="button"
-                  onClick={() => setSelectedDepth(-1)}
+                  onClick={() => { ntmPlayer.pause(); setShowAllDepths(true); }}
                   className={`rounded border px-2.5 py-1 text-xs ${
-                    selectedDepth === -1
+                    showAllDepths
                       ? 'border-accent bg-accent text-accent-fg'
                       : 'border-border-subtle bg-surface text-ink-secondary'
                   }`}
@@ -309,9 +415,12 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setSelectedDepth(d)}
+                    onClick={() => {
+                      setShowAllDepths(false);
+                      ntmPlayer.jumpTo(d);
+                    }}
                     className={`rounded border px-2.5 py-1 font-mono text-xs ${
-                      selectedDepth === d
+                      !showAllDepths && ntmPlayer.stepIndex === d
                         ? 'border-accent bg-accent text-accent-fg'
                         : 'border-border-subtle bg-surface text-ink-secondary'
                     }`}
@@ -323,30 +432,35 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
 
               <div className="grid gap-2 sm:grid-cols-2">
                 {ntmResult.nodes
-                  .filter((n) => selectedDepth === -1 || n.depth === selectedDepth)
-                  .map((node) => (
-                    <div
-                      key={node.id}
-                      className={`rounded-lg border p-3 text-xs ${
-                        node.status === 'accepted'
-                          ? 'border-accept bg-accept-soft'
-                          : node.status === 'rejected'
-                            ? 'border-reject/40 bg-reject-soft/60'
-                            : 'border-border-subtle bg-canvas'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-mono">
-                        <span className="font-bold text-ink">
-                          Node {node.id} (Depth {node.depth}) · State {node.state}
-                        </span>
-                        <span className="uppercase">{node.status}</span>
+                  .filter((n) => (showAllDepths ? true : n.depth <= ntmPlayer.stepIndex))
+                  .map((node) => {
+                    const isCurrentFrontier = !showAllDepths && node.depth === ntmPlayer.stepIndex;
+                    return (
+                      <div
+                        key={node.id}
+                        className={`rounded-lg border p-3 text-xs ${
+                          node.status === 'accepted'
+                            ? 'border-accept bg-accept-soft'
+                            : node.status === 'rejected'
+                              ? 'border-reject/40 bg-reject-soft/60'
+                              : isCurrentFrontier
+                                ? 'border-accent bg-accent-soft/40'
+                                : 'border-border-subtle bg-canvas'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-mono">
+                          <span className="font-bold text-ink">
+                            Node {node.id} (Depth {node.depth}) · State {node.state}
+                          </span>
+                          <span className="uppercase">{node.status}</span>
+                        </div>
+                        <p className="mt-1 text-ink-secondary">{node.parentId && `From ${node.parentId} · `}{node.transitionNote}</p>
+                        <div className="mt-2 font-mono text-[11px] text-ink">
+                          Tape: {node.tape.map((c, idx) => (idx === node.headIndex ? `[${c}]` : c)).join(' ')}
+                        </div>
                       </div>
-                      <p className="mt-1 text-ink-secondary">{node.transitionNote}</p>
-                      <div className="mt-2 font-mono text-[11px] text-ink">
-                        Tape: {node.tape.map((c, idx) => (idx === node.headIndex ? `[${c}]` : c)).join(' ')}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             </div>
           )}
@@ -427,6 +541,9 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-3">
                     <p className="text-sm text-ink">{lbaStep.explanation}</p>
+                    {lbaAtEnd && lbaResult.outcome === 'step_limit' && (
+                      <span className="text-xs font-semibold text-warn">STEP LIMIT</span>
+                    )}
                     {lbaAtEnd && lbaResult.outcome === 'accepted' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-3 py-1 text-xs font-bold text-accept">
                         <CheckCircle2 className="h-4 w-4" /> ACCEPTED

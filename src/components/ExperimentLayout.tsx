@@ -8,9 +8,15 @@ import {
   ListChecks,
   Target,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { QuestionBank } from '@/components/QuestionBank';
 import { Quiz } from '@/components/Quiz';
-import type { ExperimentDefinition, ModuleDefinition } from '@/shared/types';
+import type {
+  ExperimentDefinition,
+  ModuleDefinition,
+  QuestionBankLaunchConfig,
+  SimulationLaunchRequest,
+} from '@/shared/types';
 
 interface ExperimentLayoutProps {
   module: ModuleDefinition;
@@ -45,10 +51,20 @@ export function ExperimentLayout({
   onBackToModule,
 }: ExperimentLayoutProps) {
   const [activeTab, setActiveTab] = useState<ExperimentSectionId>('simulation');
+  const [launchRequest, setLaunchRequest] = useState<SimulationLaunchRequest | null>(null);
+  const simSectionRef = useRef<HTMLElement | null>(null);
   const Simulation = experiment.SimulationComponent;
 
+  const handleLaunchExample = (config: QuestionBankLaunchConfig) => {
+    setActiveTab('simulation');
+    setLaunchRequest({ ...config, nonce: Date.now() });
+    window.setTimeout(() => {
+      simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
       {/* Header banner */}
       <div className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -101,7 +117,7 @@ export function ExperimentLayout({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { setLaunchRequest(null); setActiveTab(tab.id); }}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                   active
                     ? 'bg-accent text-accent-fg'
@@ -156,7 +172,7 @@ export function ExperimentLayout({
                     </ul>
                   )}
                   {sec.formalBlock && (
-                    <pre className="mt-2.5 overflow-x-auto rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
+                    <pre className="mt-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
                       {sec.formalBlock}
                     </pre>
                   )}
@@ -167,20 +183,27 @@ export function ExperimentLayout({
         </div>
       )}
 
-      {/* Section 2: Pretest */}
-      {activeTab === 'pretest' && (
-        <section className="rounded-xl border border-border-subtle bg-surface p-5">
-          <Quiz
-            title="Pretest — Diagnostic Check"
-            questions={experiment.pretest}
-            onSubmitted={(score, total) => onRecordQuizScore('pretest', score, total)}
-          />
-        </section>
-      )}
+      {/* Section 2: Pretest (kept mounted so answers and submitted score persist across tab switches) */}
+      <section
+        className={
+          activeTab === 'pretest'
+            ? 'rounded-xl border border-border-subtle bg-surface p-5'
+            : 'hidden'
+        }
+      >
+        <Quiz
+          title="Pretest — Diagnostic Check"
+          questions={experiment.pretest}
+          onSubmitted={(score, total) => onRecordQuizScore('pretest', score, total)}
+        />
+      </section>
 
       {/* Section 3: Central Interactive Simulation */}
       {activeTab === 'simulation' && (
-        <section className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
+        <section
+          ref={simSectionRef}
+          className="scroll-mt-16 rounded-xl border border-border-subtle bg-surface p-4 sm:p-5"
+        >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <div className="flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-accent" />
@@ -190,7 +213,7 @@ export function ExperimentLayout({
               Aim: {experiment.aim}
             </span>
           </div>
-          <Simulation onComplete={onMarkComplete} />
+          <Simulation onComplete={onMarkComplete} launchRequest={launchRequest} />
         </section>
       )}
 
@@ -223,18 +246,30 @@ export function ExperimentLayout({
         </div>
       )}
 
-      {/* Section 5: Posttest */}
-      {activeTab === 'posttest' && (
-        <section className="rounded-xl border border-border-subtle bg-surface p-5">
-          <Quiz
-            title="Posttest — Concept Verification"
-            questions={experiment.posttest}
-            onSubmitted={(score, total) => {
-              onRecordQuizScore('posttest', score, total);
-              onMarkComplete();
-            }}
-          />
-        </section>
+      {/* Section 5: Posttest (kept mounted so answers and submitted score persist across tab switches) */}
+      <section
+        className={
+          activeTab === 'posttest'
+            ? 'rounded-xl border border-border-subtle bg-surface p-5'
+            : 'hidden'
+        }
+      >
+        <Quiz
+          title="Posttest — Concept Verification"
+          questions={experiment.posttest}
+          onSubmitted={(score, total) => {
+            onRecordQuizScore('posttest', score, total);
+            onMarkComplete();
+          }}
+        />
+      </section>
+
+      {/* University Question Bank (always visible as readable titles, never hidden behind another tab) */}
+      {experiment.questionBank && experiment.questionBank.length > 0 && (
+        <QuestionBank
+          groups={experiment.questionBank}
+          onLaunchExample={handleLaunchExample}
+        />
       )}
     </div>
   );

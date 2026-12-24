@@ -122,7 +122,7 @@ export function SimulationControls({
           disabled={disabled || maxIndex === 0}
           onChange={(e) => onJumpTo(Number(e.target.value))}
           aria-label="Simulation step timeline"
-          className="h-1.5 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed"
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed"
         />
         <span className="shrink-0 font-mono text-xs text-ink-secondary">
           Step {totalSteps === 0 ? 0 : stepIndex} / {maxIndex}

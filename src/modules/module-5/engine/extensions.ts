@@ -53,7 +53,7 @@ const TWO_TAPE_0N1N_RULES: MultiTapeRule[] = [
 ];
 
 export function runTwoTape0n1n(rawInput: string, maxSteps = 500): MultiTapeResult {
-  const input = rawInput.trim();
+  const input = rawInput;
   if (input.length > 30) {
     return {
       outcome: 'error',
@@ -154,6 +154,9 @@ export function runTwoTape0n1n(rawInput: string, maxSteps = 500): MultiTapeResul
     }
   }
 
+  const last = steps[steps.length - 1];
+  last.outcome = 'step_limit';
+  last.explanation += ` Step limit (${maxSteps}) reached. The result is unknown.`;
   return { outcome: 'step_limit', steps, singleTapeStepsCount };
 }
 
@@ -180,7 +183,7 @@ export interface NTMResult {
 }
 
 export function runNTMContainsAba(rawInput: string, maxNodes = 120): NTMResult {
-  const input = rawInput.trim();
+  const input = rawInput;
   if (input.length > 30) {
     return {
       outcome: 'error',
@@ -356,7 +359,7 @@ export interface LBAResult {
 }
 
 export function runLBAanbncn(rawInput: string, maxSteps = 1000): LBAResult {
-  const input = rawInput.trim();
+  const input = rawInput;
   if (input.length > 30) {
     return {
       outcome: 'error',
@@ -381,7 +384,7 @@ export function runLBAanbncn(rawInput: string, maxSteps = 1000): LBAResult {
   // Reuse exact a^n b^n c^n transitions inside bounded markers ¢ and $
   const lbaTape = ['¢', ...input.split(''), '$'];
   const tapeLength = lbaTape.length;
-  const configBoundFormula = `|Q| × |Γ|^${tapeLength} × ${tapeLength} = 6 × 9^${tapeLength} × ${tapeLength} finite configurations`;
+  const configBoundFormula = `|Q| × |Γ|^${tapeLength} × ${tapeLength} = 6 × 8^${tapeLength} × ${tapeLength} finite configurations`;
 
   const rules: Record<string, { next: string; write: string; move: HeadDirection }> = {
     'q0:::a': { next: 'q1', write: 'X', move: 'R' },
@@ -454,5 +457,8 @@ export function runLBAanbncn(rawInput: string, maxSteps = 1000): LBAResult {
     }
   }
 
+  const last = steps[steps.length - 1];
+  last.outcome = 'step_limit';
+  last.explanation += ` Step limit (${maxSteps}) reached. The result is unknown.`;
   return { outcome: 'step_limit', steps, tapeLength, configBoundFormula };
 }

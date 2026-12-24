@@ -6,7 +6,7 @@ A unified, interactive web-based virtual laboratory for **Theory of Computation*
 
 - **React 19** + **TypeScript**
 - **Vite**
-- **Tailwind CSS v4**
+- **Tailwind CSS v3**
 - **Lucide React**
 - **Vitest** (deterministic simulation engine unit tests)
 
@@ -20,17 +20,15 @@ A unified, interactive web-based virtual laboratory for **Theory of Computation*
 
 ## Module 5 Coverage (Implemented)
 
-Aligned strictly with the uploaded Module 5 syllabus (**Hopcroft, Motwani & Ullman Sections 8.1, 8.2, 8.3, 8.4, 9.1, 9.2**) and department question bank:
+Selected topics from the Module 5 syllabus (**Hopcroft, Motwani & Ullman Sections 8.1, 8.2, 8.4, 9.1, 9.2**) and course notes, with additional practice questions.
 
 1. **Experiment 1 — Interactive Turing Machine Simulator** (`8.1`, `8.2`)
-   - Deterministic 7-tuple TM engine with preset syllabus languages (`0ⁿ1ⁿ`, `aⁿbⁿ`, `0ⁿ1ⁿ2ⁿ`, `aⁿbⁿcⁿ`, binary/ab palindromes) and an interactive custom state & transition rule editor.
-   - Live tape visualization, movable R/W head, state transition graph/table highlighting, instantaneous description (`⊢`) trace, and step limit protection.
-2. **Experiment 2 — Turing Machine Programming Techniques** (`8.3`)
-   - Interactive demonstrations of Storage in Finite Control, Multiple Tracks, Shifting Over / Subroutines, and Tape Marking/Checking off symbols with operation-by-operation explanations.
-3. **Experiment 3 — Extensions to the Basic Turing Machine** (`8.4`)
-   - Interactive Multi-Tape TM simulator (2-tape fast `0ⁿ1ⁿ` vs single-tape step-count comparison), Non-Deterministic TM (NTM) computation tree explorer, and Linear Bounded Automata (LBA) bounded-tape simulator.
-4. **Experiment 4 — Undecidability & Post Correspondence Problem Explorer** (`9.1`, `9.2`)
-   - Interactive Recursive vs. Recursively Enumerable vs. Non-RE language hierarchy & diagonalization ($L_d$) visual walkthrough, Halting Problem ($HM / IM$) contradiction explorer, and a real bounded **Post Correspondence Problem (PCP)** domino workbench preloaded with all worked examples from the syllabus notes.
+   - Deterministic 7-tuple TM engine with predefined syllabus languages (`0ⁿ1ⁿ`, `aⁿbⁿ`, `0ⁿ1ⁿ2ⁿ`, `aⁿbⁿcⁿ`, palindromes over `{a, b}`, strings containing `001`) and read-only state diagrams, transition tables, and live ID traces.
+   - Live tape visualization, movable R/W head, responsive state transition diagram/table highlighting, instantaneous description (`⊢`) trace, and step limit protection.
+2. **Experiment 2 — Extensions to Basic Turing Machines** (`8.4`)
+   - Interactive Multi-Tape TM simulator (2-tape fast `0ⁿ1ⁿ` vs single-tape step-count comparison), Non-Deterministic TM (NTM) BFS computation tree explorer, and Linear Bounded Automata (LBA) bounded-tape simulator.
+3. **Experiment 3 — Undecidability & Post Correspondence Problem** (`9.1`, `9.2`)
+   - Interactive Halting Problem ($HM / IM$) contradiction explorer, decidable and recognizable language reference cards, and a real bounded **Post Correspondence Problem (PCP)** domino workbench with playable step-by-step walkthrough preloaded with all worked examples.
 
 Modules 1–4 currently provide clean integration placeholder pages ready for each module owner to populate.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type PlaybackSpeed = 0.5 | 1 | 2 | 4;
 
@@ -18,6 +18,11 @@ export function useStepPlayer({
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
 
   const maxIndex = Math.max(0, totalSteps - 1);
+  const onReachEndRef = useRef(onReachEnd);
+
+  useEffect(() => {
+    onReachEndRef.current = onReachEnd;
+  }, [onReachEnd]);
 
   // Clamp stepIndex when totalSteps changes
   useEffect(() => {
@@ -28,24 +33,23 @@ export function useStepPlayer({
     if (!isPlaying) return;
     if (stepIndex >= maxIndex) {
       setIsPlaying(false);
-      onReachEnd?.();
+      onReachEndRef.current?.();
       return;
     }
 
     const delay = Math.max(80, Math.round(baseIntervalMs / speed));
     const timer = window.setTimeout(() => {
-      setStepIndex((prev) => {
-        const next = Math.min(prev + 1, maxIndex);
-        if (next >= maxIndex) {
-          setIsPlaying(false);
-          onReachEnd?.();
-        }
-        return next;
-      });
+      if (stepIndex + 1 >= maxIndex) {
+        setStepIndex(maxIndex);
+        setIsPlaying(false);
+        onReachEndRef.current?.();
+      } else {
+        setStepIndex((prev) => Math.min(prev + 1, maxIndex));
+      }
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [isPlaying, stepIndex, maxIndex, speed, baseIntervalMs, onReachEnd]);
+  }, [isPlaying, stepIndex, maxIndex, speed, baseIntervalMs]);
 
   const play = useCallback(() => {
     if (maxIndex === 0) return;
@@ -65,14 +69,12 @@ export function useStepPlayer({
 
   const next = useCallback(() => {
     setIsPlaying(false);
-    setStepIndex((prev) => {
-      const target = Math.min(prev + 1, maxIndex);
-      if (target >= maxIndex && prev < maxIndex) {
-        onReachEnd?.();
-      }
-      return target;
-    });
-  }, [maxIndex, onReachEnd]);
+    const target = Math.min(stepIndex + 1, maxIndex);
+    setStepIndex(target);
+    if (target >= maxIndex && stepIndex < maxIndex) {
+      onReachEndRef.current?.();
+    }
+  }, [stepIndex, maxIndex]);
 
   const prev = useCallback(() => {
     setIsPlaying(false);
@@ -90,10 +92,10 @@ export function useStepPlayer({
       const clamped = Math.max(0, Math.min(index, maxIndex));
       setStepIndex(clamped);
       if (clamped >= maxIndex && maxIndex > 0) {
-        onReachEnd?.();
+        onReachEndRef.current?.();
       }
     },
-    [maxIndex, onReachEnd],
+    [maxIndex],
   );
 
   return {

@@ -13,10 +13,19 @@ export function loadProgress(): LabProgressState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<LabProgressState>;
+    // Retain the stable IDs of the two renumbered labs and retire only the deleted lab.
+    const retired = experimentKey('module-5', 'exp-2-programming-techniques');
+    const completedExperiments = parsed.completedExperiments ?? {};
+    const quizScores = parsed.quizScores ?? {};
+    delete completedExperiments[retired];
+    delete quizScores[`${retired}:pretest`];
+    delete quizScores[`${retired}:posttest`];
     return {
-      completedExperiments: parsed.completedExperiments ?? {},
-      quizScores: parsed.quizScores ?? {},
-      recentExperiments: Array.isArray(parsed.recentExperiments) ? parsed.recentExperiments : [],
+      completedExperiments,
+      quizScores,
+      recentExperiments: Array.isArray(parsed.recentExperiments)
+        ? parsed.recentExperiments.filter((entry) => experimentKey(entry.moduleId, entry.experimentId) !== retired)
+        : [],
     };
   } catch {
     return DEFAULT_PROGRESS;
