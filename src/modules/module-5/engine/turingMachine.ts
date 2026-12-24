@@ -70,12 +70,21 @@ export function formatInstantaneousDescription(
   return `${left}[${state}]${right}`;
 }
 
+// Each recorded move snapshots the tape for scrubbing and the ID history.
+export const MAX_INPUT_LENGTH = 256;
+
 export function runTuringMachine(
   machine: TMDefinition,
   rawInput: string,
   maxSteps = 2000,
 ): TMRunResult {
-  const input = rawInput.trim();
+  const input = rawInput;
+  if (input.length > MAX_INPUT_LENGTH) {
+    return {
+      outcome: 'error', steps: [],
+      errorMessage: `Use at most ${MAX_INPUT_LENGTH} symbols to keep the trace responsive.`,
+    };
+  }
   const alphabetSet = new Set(machine.inputAlphabet);
 
   for (let i = 0; i < input.length; i += 1) {
@@ -181,7 +190,7 @@ export function runTuringMachine(
   steps[steps.length - 1] = {
     ...steps[steps.length - 1],
     outcome: 'step_limit',
-    explanation: `${steps[steps.length - 1].explanation} Stopped at safety step limit (${maxSteps} steps) to prevent an infinite loop.`,
+    explanation: `${steps[steps.length - 1].explanation} Stopped at safety step limit (${maxSteps} steps) with the result still unknown.`,
   };
   return { outcome: 'step_limit', steps };
 }
@@ -193,7 +202,7 @@ export const TM_PRESETS: TMDefinition[] = [
     languageLabel: '0ⁿ1ⁿ (n ≥ 1)',
     description:
       'Marks one 0 as X and scans right to mark a matching 1 as Y in each pass until all symbols are paired.',
-    syllabusSource: 'Hopcroft Sec. 8.2 · June/July 2025, Dec/Jan 25-26, June/July 2026',
+    syllabusSource: 'Hopcroft Sec. 8.2 · June/July 2026',
     states: ['q0', 'q1', 'q2', 'q3', 'qf'],
     inputAlphabet: ['0', '1'],
     tapeAlphabet: ['0', '1', 'X', 'Y', 'B'],
@@ -203,7 +212,9 @@ export const TM_PRESETS: TMDefinition[] = [
     defaultInput: '0011',
     sampleInputs: [
       { label: '0011 (valid)', value: '0011', expected: 'accepted' },
+      { label: '00001111 (valid)', value: '00001111', expected: 'accepted' },
       { label: '01 (valid)', value: '01', expected: 'accepted' },
+      { label: '00111 (unbalanced)', value: '00111', expected: 'rejected' },
       { label: '001 (unbalanced)', value: '001', expected: 'rejected' },
       { label: '10 (wrong order)', value: '10', expected: 'rejected' },
       { label: 'ε (empty, n=0)', value: '', expected: 'rejected' },
@@ -227,7 +238,7 @@ export const TM_PRESETS: TMDefinition[] = [
     languageLabel: 'aⁿbⁿ (n ≥ 1)',
     description:
       'Matches each a with a corresponding b using tape markers X and Y, returning left after each pair.',
-    syllabusSource: 'Hopcroft Sec. 8.2 · Dec/Jan 25-26',
+    syllabusSource: 'Module 5 notes · Q-3(a)',
     states: ['q0', 'q1', 'q2', 'q3', 'qf'],
     inputAlphabet: ['a', 'b'],
     tapeAlphabet: ['a', 'b', 'X', 'Y', 'B'],
@@ -300,7 +311,7 @@ export const TM_PRESETS: TMDefinition[] = [
     languageLabel: 'aⁿbⁿcⁿ (n ≥ 1)',
     description:
       'Marks a→X, b→Y, c→Z on each sweep across the tape, verifying equal counts in order.',
-    syllabusSource: 'Hopcroft Sec. 8.2 · Dec/Jan 25-26, June/Jul 25',
+    syllabusSource: 'Hopcroft Sec. 8.2 · Dec 2025/Jan 2026, June/July 2025',
     states: ['q0', 'q1', 'q2', 'q3', 'q4', 'qf'],
     inputAlphabet: ['a', 'b', 'c'],
     tapeAlphabet: ['a', 'b', 'c', 'X', 'Y', 'Z', 'B'],
@@ -334,12 +345,52 @@ export const TM_PRESETS: TMDefinition[] = [
     ],
   },
   {
+    id: 'tm-anbncn-ge0',
+    name: 'L = { aⁿbⁿcⁿ | n ≥ 0 }',
+    languageLabel: 'aⁿbⁿcⁿ (n ≥ 0)',
+    description:
+      'Accepts the empty string (n = 0) directly in q0 on blank B, and otherwise marks a→X, b→Y, c→Z per pass.',
+    syllabusSource: 'Practice · Empty string variant',
+    states: ['q0', 'q1', 'q2', 'q3', 'q4', 'qf'],
+    inputAlphabet: ['a', 'b', 'c'],
+    tapeAlphabet: ['a', 'b', 'c', 'X', 'Y', 'Z', 'B'],
+    blankSymbol: 'B',
+    startState: 'q0',
+    acceptStates: ['qf'],
+    defaultInput: 'aabbcc',
+    sampleInputs: [
+      { label: 'ε (empty, n=0)', value: '', expected: 'accepted' },
+      { label: 'abc (valid)', value: 'abc', expected: 'accepted' },
+      { label: 'aabbcc (valid)', value: 'aabbcc', expected: 'accepted' },
+      { label: 'aabbc (reject)', value: 'aabbc', expected: 'rejected' },
+    ],
+    transitions: [
+      { fromState: 'q0', readSymbol: 'B', nextState: 'qf', writeSymbol: 'B', move: 'S' },
+      { fromState: 'q0', readSymbol: 'a', nextState: 'q1', writeSymbol: 'X', move: 'R' },
+      { fromState: 'q0', readSymbol: 'Y', nextState: 'q4', writeSymbol: 'Y', move: 'R' },
+      { fromState: 'q1', readSymbol: 'a', nextState: 'q1', writeSymbol: 'a', move: 'R' },
+      { fromState: 'q1', readSymbol: 'Y', nextState: 'q1', writeSymbol: 'Y', move: 'R' },
+      { fromState: 'q1', readSymbol: 'b', nextState: 'q2', writeSymbol: 'Y', move: 'R' },
+      { fromState: 'q2', readSymbol: 'b', nextState: 'q2', writeSymbol: 'b', move: 'R' },
+      { fromState: 'q2', readSymbol: 'Z', nextState: 'q2', writeSymbol: 'Z', move: 'R' },
+      { fromState: 'q2', readSymbol: 'c', nextState: 'q3', writeSymbol: 'Z', move: 'L' },
+      { fromState: 'q3', readSymbol: 'Z', nextState: 'q3', writeSymbol: 'Z', move: 'L' },
+      { fromState: 'q3', readSymbol: 'b', nextState: 'q3', writeSymbol: 'b', move: 'L' },
+      { fromState: 'q3', readSymbol: 'Y', nextState: 'q3', writeSymbol: 'Y', move: 'L' },
+      { fromState: 'q3', readSymbol: 'a', nextState: 'q3', writeSymbol: 'a', move: 'L' },
+      { fromState: 'q3', readSymbol: 'X', nextState: 'q0', writeSymbol: 'X', move: 'R' },
+      { fromState: 'q4', readSymbol: 'Y', nextState: 'q4', writeSymbol: 'Y', move: 'R' },
+      { fromState: 'q4', readSymbol: 'Z', nextState: 'q4', writeSymbol: 'Z', move: 'R' },
+      { fromState: 'q4', readSymbol: 'B', nextState: 'qf', writeSymbol: 'B', move: 'S' },
+    ],
+  },
+  {
     id: 'tm-palindrome',
     name: 'Palindromes over { a, b }',
     languageLabel: '{ w ∈ {a, b}* | w = wᴿ }',
     description:
       'Erases the leftmost symbol, remembers it in finite control, scans right to match and erase the last symbol.',
-    syllabusSource: 'Hopcroft Ch. 8',
+    syllabusSource: 'Practice · Palindromes',
     states: ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'qf'],
     inputAlphabet: ['a', 'b'],
     tapeAlphabet: ['a', 'b', 'B'],
@@ -350,6 +401,7 @@ export const TM_PRESETS: TMDefinition[] = [
     sampleInputs: [
       { label: 'abba (even palindrome)', value: 'abba', expected: 'accepted' },
       { label: 'aba (odd palindrome)', value: 'aba', expected: 'accepted' },
+      { label: 'ababa (odd palindrome)', value: 'ababa', expected: 'accepted' },
       { label: 'ε (empty palindrome)', value: '', expected: 'accepted' },
       { label: 'abab (non-palindrome)', value: 'abab', expected: 'rejected' },
     ],
@@ -370,6 +422,33 @@ export const TM_PRESETS: TMDefinition[] = [
       { fromState: 'q5', readSymbol: 'a', nextState: 'q5', writeSymbol: 'a', move: 'L' },
       { fromState: 'q5', readSymbol: 'b', nextState: 'q5', writeSymbol: 'b', move: 'L' },
       { fromState: 'q5', readSymbol: 'B', nextState: 'q0', writeSymbol: 'B', move: 'R' },
+    ],
+  },
+  {
+    id: 'tm-contains-001',
+    name: 'Strings over {0,1} containing 001',
+    languageLabel: '{ w ∈ {0, 1}* | 001 is a substring of w }',
+    description:
+      'Scans left-to-right tracking consecutive 0s (q0 → q1 → q2) and accepts upon seeing 1 immediately after 00.',
+    syllabusSource: 'Practice · Substring recognition',
+    states: ['q0', 'q1', 'q2', 'qf'],
+    inputAlphabet: ['0', '1'],
+    tapeAlphabet: ['0', '1', 'B'],
+    blankSymbol: 'B',
+    startState: 'q0',
+    acceptStates: ['qf'],
+    defaultInput: '10010',
+    sampleInputs: [
+      { label: '10010 (accept)', value: '10010', expected: 'accepted' },
+      { label: '0101 (reject)', value: '0101', expected: 'rejected' },
+    ],
+    transitions: [
+      { fromState: 'q0', readSymbol: '1', nextState: 'q0', writeSymbol: '1', move: 'R' },
+      { fromState: 'q0', readSymbol: '0', nextState: 'q1', writeSymbol: '0', move: 'R' },
+      { fromState: 'q1', readSymbol: '0', nextState: 'q2', writeSymbol: '0', move: 'R' },
+      { fromState: 'q1', readSymbol: '1', nextState: 'q0', writeSymbol: '1', move: 'R' },
+      { fromState: 'q2', readSymbol: '0', nextState: 'q2', writeSymbol: '0', move: 'R' },
+      { fromState: 'q2', readSymbol: '1', nextState: 'qf', writeSymbol: '1', move: 'R' },
     ],
   },
 ];
