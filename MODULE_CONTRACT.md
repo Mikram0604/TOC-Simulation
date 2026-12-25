@@ -24,7 +24,7 @@ src/
 │   ├── hooks/                 # Shared hooks (progress, simulation player, router)
 │   └── utils/                 # Shared helpers
 └── styles/
-    └── theme.css              # Design tokens & Tailwind v4 theme mapping
+    └── theme.css              # Design tokens & Tailwind v3 theme mapping
 ```
 
 ## 2. Required Module Entry Point

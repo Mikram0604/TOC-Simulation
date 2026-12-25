@@ -42,10 +42,11 @@ export function SimulationControls({
             type="button"
             onClick={onReset}
             disabled={disabled || totalSteps === 0}
+            aria-label="Reset simulation to step 0"
             className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             title="Reset to step 0"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Reset</span>
           </button>
 
@@ -53,10 +54,11 @@ export function SimulationControls({
             type="button"
             onClick={onPrev}
             disabled={!canStepBack}
+            aria-label="Previous step"
             className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             title="Previous step"
           >
-            <SkipBack className="h-3.5 w-3.5" />
+            <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Prev</span>
           </button>
 
@@ -68,12 +70,12 @@ export function SimulationControls({
           >
             {isPlaying ? (
               <>
-                <Pause className="h-3.5 w-3.5" />
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Pause</span>
               </>
             ) : (
               <>
-                <Play className="h-3.5 w-3.5" />
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{stepIndex >= maxIndex && maxIndex > 0 ? 'Replay' : 'Run'}</span>
               </>
             )}
@@ -83,25 +85,31 @@ export function SimulationControls({
             type="button"
             onClick={onNext}
             disabled={!canStepForward}
+            aria-label="Next step"
             className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             title="Next step"
           >
             <span className="hidden sm:inline">Next</span>
-            <SkipForward className="h-3.5 w-3.5" />
+            <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-ink-muted">Speed:</span>
-          <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
+          <div
+            role="group"
+            aria-label="Playback speed"
+            className="inline-flex rounded-md border border-border-strong bg-surface p-0.5"
+          >
             {SPEED_OPTIONS.map((opt) => (
               <button
                 key={opt}
                 type="button"
+                aria-pressed={speed === opt}
                 onClick={() => onChangeSpeed(opt)}
-                className={`rounded px-2 py-0.5 text-xs font-mono transition-colors ${
+                className={`rounded px-2 py-0.5 font-mono text-xs transition-colors ${
                   speed === opt
-                    ? 'bg-accent text-accent-fg font-semibold'
+                    ? 'bg-accent font-semibold text-accent-fg'
                     : 'text-ink-secondary hover:bg-elevated'
                 }`}
               >
@@ -122,6 +130,7 @@ export function SimulationControls({
           disabled={disabled || maxIndex === 0}
           onChange={(e) => onJumpTo(Number(e.target.value))}
           aria-label="Simulation step timeline"
+          aria-valuetext={totalSteps === 0 ? 'No steps available' : `Step ${stepIndex} of ${maxIndex}`}
           className="h-1.5 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed"
         />
         <span className="shrink-0 font-mono text-xs text-ink-secondary">
