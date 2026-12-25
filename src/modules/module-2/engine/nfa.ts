@@ -47,6 +47,11 @@ export function check(m: Machine, draft = false): void {
     seen.add(key)
   })
 }
+export function normalizeWord(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed === ENTRY || /^(?:eps|epsilon)$/i.test(trimmed)) return ''
+  return trimmed
+}
 export function parse(text: string): Machine {
   if (text.length > 4096) throw Error('Use a transition list of at most 4,096 characters.')
   const m: Machine = { states: [], alphabet: [], start: '', finals: [], edges: [] }
@@ -54,8 +59,11 @@ export function parse(text: string): Machine {
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim()
     if (!line || line.startsWith('#')) return
+    if (line.includes(',') && /(?:^,|,$|,,)/.test(line.replace(/\s+/g, '')))
+      throw Error(`Check the commas on line ${i + 1}.`)
     const [key, ...a] = line.split(/[\s,]+/)
-    if (['states', 'start', 'final', 'alphabet'].includes(key) && !fields.has(key)) {
+    if (['states', 'start', 'final', 'alphabet'].includes(key)) {
+      if (fields.has(key)) throw Error(`Duplicate ${key} line on line ${i + 1}.`)
       fields.add(key)
       if (key === 'start' && a.length === 1) m.start = a[0]
       else if (key === 'states') m.states = a
@@ -80,6 +88,8 @@ export function serialize(m: Machine): string {
 }
 export function run(m: Machine, word: string, maximum = limits.moves) {
   check(m)
+  if (!Number.isInteger(maximum) || maximum < 0)
+    throw Error('Step limit must be a non-negative integer.')
   if (word.length > limits.input) throw Error('Enter up to 48 symbols.')
   for (let i = 0; i < word.length; i++)
     if (!m.alphabet.includes(word[i]))

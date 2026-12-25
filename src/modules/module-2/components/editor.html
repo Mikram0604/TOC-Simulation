@@ -19,15 +19,15 @@
   <div class="panel" id="board">
     <div id="toolbox" class="row">
       <div class="row toolbox-group">
-        <button id="addState" data-tool="add" title="Drag a state onto the canvas, or click to add"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>State</button>
-        <button id="connect" data-tool="arrow" aria-pressed="false" title="Drag from the selected state, or activate to draw between states"><svg viewBox="0 0 24 24"><path d="M4 19L20 4M10 4h10v10"/></svg>Arrow</button>
-        <button id="ring" data-tool="ring" title="Drop a ring on a state or toggle the selected state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.6"/></svg>Final</button>
+        <button id="addState" data-tool="add" title="Drag a state onto the canvas, or click to add"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>State</button>
+        <button id="connect" data-tool="arrow" aria-pressed="false" title="Drag from the selected state, or activate to draw between states"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19L20 4M10 4h10v10"/></svg>Arrow</button>
+        <button id="ring" data-tool="ring" title="Drop a ring on a state or toggle the selected state"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.6"/></svg>Final</button>
       </div>
       <div class="row toolbox-group" id="symbols" aria-label="Arrow symbols"></div>
       <div class="row toolbox-group" id="history">
-        <button id="undo" aria-label="Undo" title="Undo (Ctrl + Z)"><svg viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
-        <button id="redo" aria-label="Redo" title="Redo (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg></button>
-        <button id="arrange" title="Space the states evenly"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Arrange</button>
+        <button id="undo" aria-label="Undo" title="Undo (Ctrl + Z)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+        <button id="redo" aria-label="Redo" title="Redo (Ctrl + Shift + Z)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg></button>
+        <button id="arrange" title="Space the states evenly"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Arrange</button>
       </div>
     </div>
     <div id="scroller">
@@ -46,7 +46,7 @@
         <button id="reverse">Reverse</button><button id="bend">Curve</button><button id="editRule">Edit rule</button>
         <button id="deletePair" title="Remove all labels on this arrow" hidden>Delete arrow</button>
       </div>
-      <button id="trash" title="Remove selection (Backspace or Delete)"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg><span id="trashText">Delete</span></button>
+      <button id="trash" title="Remove selection (Backspace or Delete)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg><span id="trashText">Delete</span></button>
     </div>
   </div>
   <p id="hint" role="status"></p>

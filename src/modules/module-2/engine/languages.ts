@@ -1,6 +1,21 @@
 export const questions = [['Alternating a’s and b’s', 'No two neighbouring letters are the same.', '', '(ε+b)(ab)*(ε+a)', 'aba', 'abba', 'Start with either letter.', 'Every next letter must be different.', 'Use ab pairs, with an optional b before and an optional a after.'], ['Even length', 'The number of letters in w is even.', '', '((a+b)(a+b))*', 'abba', 'aba', 'One (a+b) lets you pick one letter.', 'Two choices side by side make a pair.', 'Repeat complete pairs. Zero pairs give ε, whose length is even.'], ['Odd length', 'The number of letters in w is odd.', '', '((a+b)(a+b))*(a+b)', 'aba', 'abba', 'Leave one letter for the end.', 'Group all the earlier letters into pairs.', 'Even length plus one letter is always odd.'], ['At most two letters', 'The length of w is 0, 1 or 2.', '', '(ε+a+b)(ε+a+b)', 'ab', 'aba', 'Draw two empty spaces.', 'Each space can hold a, b or nothing.', 'Leave both blank for ε. There is no third space.'], ['At most one pair of zeros', 'The substring 00 occurs at most once, counting overlaps.', '', '(1+01)*(ε+0)+(1+01)*00(1+10)*', '1001', '000', 'First allow no 00. Write isolated zeros as 01, with an optional last 0.', 'For exactly one pair, put 00 in the middle. A nonempty left part must end in 1 and a nonempty right part must start with 1.', 'Join those two cases with +. In 000, the first two zeros and the last two zeros make two pairs.'], ['At least one a and one b', 'Both a and b occur somewhere in w.', '', '(a+b)*ab(a+b)*+(a+b)*ba(a+b)*', 'aab', 'aaa', 'If both letters appear, the word must change letters somewhere.', 'That change is either ab or ba.', 'Anything can come before and after the change.'], ['Ends in b without aa', 'The last symbol is b and no two a’s are consecutive.', '', '(b+ab)(b+ab)*', 'abb', 'aab', 'Every a must be followed by b.', 'Read the word in pieces. Each piece is b or ab.', 'Use at least one piece because the word must end in b.'], ['Second letter from the right is a', 'The next-to-last symbol of w is a.', '', '(a+b)*a(a+b)', 'bab', 'abb', 'Start with the final letter. It can be a or b.', 'Immediately before it, put a.', 'The part before those two letters can be anything, even empty.'], ['Starts with a and ends with b', 'The first symbol is a and the last symbol is b.', '', 'a(a+b)*b', 'aab', 'baa', 'Write a on the left.', 'Write b on the right.', 'Fill the gap with any letters. Leaving it empty makes ab.'], ['Matching first and last letters', 'The first and last symbols are the same. A single letter counts.', '', 'a+b+a(a+b)*a+b(a+b)*b', 'aba', 'abb', 'A one-letter word starts and ends with that same letter.', 'For longer words choose a at both ends, or b at both ends.', 'The middle is unrestricted. The first two terms cover the single-letter case.'], ['Even a’s followed by odd b’s', 'w = aᵐbⁿ, where m is even and n is odd.', '', '(aa)*(bb)*b', 'aab', 'aabb', 'Write a’s in pairs.', 'Write b’s in pairs too.', 'Add one more b. All a’s must come before the b’s.'], ['Even total length in two blocks', 'w = aᵐbⁿ, where m + n is even.', '', '(aa)*(bb)*+(aa)*a(bb)*b', 'abbb', 'abb', 'All a’s come first. Then come all the b’s.', 'Two even counts give an even total.', 'Two odd counts also work. Add one a and one b to the paired blocks.'], ['Product of counts at least three', 'w = aⁿbᵐ, where n ≥ 1, m ≥ 1 and nm ≥ 3.', '', 'abbbb*+aaaa*b+aaa*bbb*', 'abbb', 'abb', 'With one a you need at least three b’s.', 'With one b you need at least three a’s.', 'Otherwise both counts are at least two. Their product is at least four.'], ['Same ends, at least two letters', 'The length is at least two and the first and last symbols match.', 'PYQ · Q3(a)(ii)', 'a(a+b)*a+b(a+b)*b', 'aba', 'a', 'Reserve two different positions for the ends.', 'Put a in both positions, or b in both.', 'Fill the middle with any sequence, including ε.'], ['Two consecutive a’s', 'Find the part of (a+b)*aa(a+b)* that every matching word needs.', 'PYQ · Q3(b) adapted', '(a+b)*aa(a+b)*', 'baab', 'aba', 'The middle aa has no star. Both a’s must be there.', 'The starred parts let any letters appear on either side.', 'Choose both sides empty to get the shortest word, aa.']];
 
+import { budget, StepLimit } from './limits';
+
+function assertIndex(i: number) {
+  if (!Number.isInteger(i) || i < 0 || i >= questions.length) throw new RangeError('Question index out of range: ' + i);
+}
+
+function badAlphabetIndices(i: number, w: string) {
+  const alpha = alphabet(i),
+    bad: number[] = [];
+  for (let k = 0; k < w.length; k++) if (!alpha.includes(w[k])) bad.push(k);
+  return { alpha, bad };
+}
+
 export function accepts(i: number, w: string) {
+  assertIndex(i);
+  if (badAlphabetIndices(i, w).bad.length) return false;
   if (i >= 15) return extras[i - 15].test(w);
   const a = (w.match(/a/g) || []).length,
     b = w.length - a,
@@ -9,6 +24,7 @@ export function accepts(i: number, w: string) {
 }
 
 export function alphabet(i: number) {
+  assertIndex(i);
   return i >= 15 ? extras[i - 15].letters : i === 4 ? '01' : 'ab';
 }
 
@@ -19,6 +35,17 @@ export const rules = [['Use a or b first.', 'Never put aa or bb together.', 'ε 
 export const formulas = ['(ε+b)|(ab)*|(ε+a)', '((a+b)(a+b))*', '((a+b)(a+b))*|(a+b)', '(ε+a+b)|(ε+a+b)', '(1+01)*(ε+0)|+|(1+01)*00(1+10)*', '(a+b)*ab(a+b)*|+|(a+b)*ba(a+b)*', '(b+ab)|(b+ab)*', '(a+b)*|a|(a+b)', 'a|(a+b)*|b', 'a+b|+|a(a+b)*a|+|b(a+b)*b', '(aa)*|(bb)*|b', '(aa)*(bb)*|+|(aa)*a(bb)*b', 'abbbb*|+|aaaa*b|+|aaa*bbb*', 'a(a+b)*a|+|b(a+b)*b', '(a+b)*|aa|(a+b)*'];
 
 export function inspectWord(i: number, w: string) {
+  assertIndex(i);
+  const { alpha, bad: outOfAlpha } = badAlphabetIndices(i, w);
+  if (outOfAlpha.length) {
+    const ch = w[outOfAlpha[0]];
+    const setLabel = alpha.length > 6 ? 'a–z' : [...alpha].join(', ');
+    return {
+      match: false,
+      bad: outOfAlpha,
+      why: 'Symbol “' + ch + '” is not in the alphabet {' + setLabel + '}.'
+    };
+  }
   const count = w.length,
     first = w[0],
     last = w.at(-1),
@@ -104,20 +131,27 @@ export function inspectWord(i: number, w: string) {
 }
 
 export function reading(i: number, w: string, n: number) {
-  const p = w.slice(0, n),
+  assertIndex(i);
+  const pos = Math.max(0, Math.min(w.length, Number.isFinite(n) ? Math.trunc(n) : 0));
+  const p = w.slice(0, pos),
     c = p.at(-1),
     a = p.split('a').length - 1,
-    b = n - a;
-  if (i >= 15) return n ? extras[i - 15].report(p) : "Ready to read.";
-  if (!n) return 'Ready to read the first letter.';
+    b = pos - a;
+  const { alpha, bad } = badAlphabetIndices(i, p);
+  if (bad.length) {
+    const setLabel = alpha.length > 6 ? 'a–z' : [...alpha].join(', ');
+    return 'Symbol “' + p[bad[0]] + '” is not in the alphabet {' + setLabel + '}.';
+  }
+  if (i >= 15) return pos ? extras[i - 15].report(p) : "Ready to read.";
+  if (!pos) return 'Ready to read the first letter.';
   if (i === 0) return /(aa|bb)/.test(p) ? 'Two matching neighbours already break the rule.' : 'After ' + c + ', the next letter must be ' + (c === 'a' ? 'b' : 'a') + '.';
-  if (i === 1 || i === 2) return n + ' read so far. ' + (n % 2 ? 'One letter is waiting for a partner.' : 'Every letter has a partner.');
-  if (i === 3) return n <= 2 ? 2 - n + ' spaces left.' : 'The third letter is already too many.';
+  if (i === 1 || i === 2) return pos + ' read so far. ' + (pos % 2 ? 'One letter is waiting for a partner.' : 'Every letter has a partner.');
+  if (i === 3) return pos <= 2 ? 2 - pos + ' spaces left.' : 'The third letter is already too many.';
   if (i === 4) return [...p.matchAll(/(?=00)/g)].length + ' pairs of 00 so far.';
   if (i === 5) return a + ' a’s and ' + b + ' b’s so far.';
   if (i === 6) return p.includes('aa') ? 'We already found aa.' : c === 'a' ? 'The next letter must be b.' : 'We can stop at this b or keep reading.';
-  if (i === 7) return n < 2 ? 'Read one more letter to form a pair.' : 'If we stop here, the second-to-last letter is ' + p.at(-2) + '.';
-  if (i === 8) return p[0] !== 'a' ? 'The first letter is wrong. We needed a.' : n === 1 ? 'Good start. Save the last position for b.' : 'This ' + c + ' is in the middle. Either letter works.';
+  if (i === 7) return pos < 2 ? 'Read one more letter to form a pair.' : 'If we stop here, the second-to-last letter is ' + p.at(-2) + '.';
+  if (i === 8) return p[0] !== 'a' ? 'The first letter is wrong. We needed a.' : pos === 1 ? 'Good start. Save the last position for b.' : pos === w.length ? c === 'b' ? 'It ends in b, matching the rule.' : 'The last letter must be b.' : 'This ' + c + ' is in the middle. Either letter works.';
   if (i === 9 || i === 13) return 'Remember the first letter, ' + p[0] + '. We need the same letter at the end.';
   if (i === 14) return p.includes('aa') ? 'We have found aa. The rest is free.' : c === 'a' ? 'Look for another a right after this one.' : 'We are still looking for aa.';
   return p.includes('ba') ? 'An a came after a b. That breaks the order.' : a + ' a’s and ' + b + ' b’s so far.';
@@ -209,13 +243,102 @@ add('Three blocks with different limits', 'aⁿbᵐcᵖ with n ≤ 4, m ≥ 2 an
 export function citations(s: string) {
   return s ? s.split(' ').map(x => {
     const [p, q] = x.split(':');
-    return papers[p] + ' · p. ' + p + ' · ' + q;
+    const source = Object.hasOwn(papers, p) ? papers[p] : 'Past paper';
+    return source + ' · p. ' + p + ' · ' + q;
   }) : [];
 }
 
 export function sourcesFor(i: number) {
+  assertIndex(i);
   return citations(refs[i]);
 }
+
+type NfaEdge = { to: number; c: string };
+
+function compileMatcher(source: string): (word: string) => boolean {
+  const tokens = [...source];
+  let idx = 0;
+  const edges: NfaEdge[][] = [];
+  const addState = () => edges.push([]) - 1;
+  const link = (from: number, to: number, c = '') => edges[from].push({ to, c });
+
+  function atom(): [number, number] {
+    const t = tokens[idx++];
+    if (t === '(') {
+      const pair = union();
+      if (tokens[idx++] !== ')') throw Error('Unmatched parenthesis in pattern: ' + source);
+      return pair;
+    }
+    const s = addState(),
+      e = addState();
+    if (t === 'ε') link(s, e, '');
+    else if (t !== '∅') link(s, e, t);
+    return [s, e];
+  }
+  function repeat(): [number, number] {
+    let [s, e] = atom();
+    while (tokens[idx] === '*') {
+      idx++;
+      const ns = addState(),
+        ne = addState();
+      link(ns, s);
+      link(ns, ne);
+      link(e, s);
+      link(e, ne);
+      s = ns;
+      e = ne;
+    }
+    return [s, e];
+  }
+  function seq(): [number, number] {
+    let [s, e] = repeat();
+    while (idx < tokens.length && tokens[idx] !== '+' && tokens[idx] !== '|' && tokens[idx] !== ')') {
+      const [ns, ne] = repeat();
+      link(e, ns);
+      e = ne;
+    }
+    return [s, e];
+  }
+  function union(): [number, number] {
+    let [s, e] = seq();
+    while (idx < tokens.length && (tokens[idx] === '+' || tokens[idx] === '|')) {
+      idx++;
+      const [ns, ne] = seq();
+      const hs = addState(),
+        he = addState();
+      link(hs, s);
+      link(hs, ns);
+      link(e, he);
+      link(ne, he);
+      s = hs;
+      e = he;
+    }
+    return [s, e];
+  }
+  const [start, end] = source ? union() : (() => {
+    const s = addState();
+    return [s, s];
+  })();
+  if (idx !== tokens.length) throw Error('Unexpected token in pattern: ' + source);
+  const close = (states: number[]) => {
+    const seen = new Set(states);
+    for (const q of seen) for (const edge of edges[q]) if (edge.c === '') seen.add(edge.to);
+    return seen;
+  };
+  return (word: string) => {
+    let live = close([start]);
+    for (const ch of word) {
+      const next: number[] = [];
+      for (const q of live) for (const edge of edges[q]) {
+        if (edge.c === ch || (edge.c === 'Σ' && ch >= 'a' && ch <= 'z')) next.push(edge.to);
+      }
+      if (!next.length) return false;
+      live = close(next);
+    }
+    return live.has(end);
+  };
+}
+
 const choices = formulas.map(f => f.split('|+|').map(term => ({
   'a+b': 'a+b',
   '(1+01)*(ε+0)': '(1+01)*|(ε+0)',
@@ -228,20 +351,29 @@ const choices = formulas.map(f => f.split('|+|').map(term => ({
   '(aa)*a(bb)*b': '(aa)*|a|(bb)*|b',
   'abbbb*': 'a|bbb|b*',
   'aaaa*b': 'aaa|a*|b',
-  'aaa*bbb*': 'aa|a*|bb|b*'
-}[term] || term).split('|').map((token): [string, RegExp] => [token, new RegExp('^(?:' + token.replaceAll('Σ', '[a-z]').replaceAll('+', '|').replaceAll('ε', '') + ')$')])));
+  'aaa*bbb*': 'aa|a*|bb|b*',
+  'aa(a+b)*aa': 'aa|(a+b)*|aa',
+  'ab(a+b)*ab': 'ab|(a+b)*|ab',
+  'ba(a+b)*ba': 'ba|(a+b)*|ba',
+  'bb(a+b)*bb': 'bb|(a+b)*|bb'
+}[term] || term).split('|').map((token): [string, (word: string) => boolean] => [token, compileMatcher(token)])));
 
 export function partsFor(i: number, w: string) {
+  assertIndex(i);
+  if (w.length > 256) throw new StepLimit();
+  if (badAlphabetIndices(i, w).bad.length) return null;
+  const tick = budget();
   for (const group of choices[i]) {
     const dead = new Set();
     function split(k: number, n: number): [string, string][] | null {
+      tick();
       if (k === group.length) return n === w.length ? [] : null;
       const key = k + ',' + n;
       if (dead.has(key)) return null;
-      const [token, rx] = group[k];
+      const [token, match] = group[k];
       for (let j = w.length; j >= n; j--) {
         const part = w.slice(n, j);
-        if (!rx.test(part)) continue;
+        if (!match(part)) continue;
         const rest = split(k + 1, j);
         if (rest) return [[token, part], ...rest];
       }

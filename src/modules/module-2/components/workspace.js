@@ -11,6 +11,7 @@ import { labs, fmt, names, machine, teachRun, witnessFrames, guidedIndex, firstR
 import { conversionProblems, buildAutomaton, eliminateStates, kleeneTables, verifyEquivalence, traceConversion, emptySet, epsilon, groupExpression } from '../engine/conversions';
 import { witnessArguments, symbolCount, pumpingTheorem, kleeneTheorems, pumpingProblems, pumpWord, nextPrime, proofFrames } from '../engine/pumping';
 import { runBounded } from '../engine/limits';
+import { escapeHtml } from './diagram';
 
 // React owns the application shell and timeline. The drawing surface owns only
 // its SVG elements, transient file references and per-question interactions.
@@ -30,6 +31,7 @@ export function mountStudio(host, initialTopic, publish) {
   const {
     signal
   } = events;
+  let active = true;
   const $ = id => shadow.getElementById(id);
   const count = (word, c) => word.split(c).length - 1;
   const go = key => {
@@ -54,6 +56,20 @@ export function mountStudio(host, initialTopic, publish) {
   }
   function pause() {
     playing = false;
+  }
+  function clearTimeline() {
+    pause();
+    if (topic === 0) {
+      word = '';
+      position = 0;
+    } else if (topic === 1) {
+      machineFrames = [];
+      idx = 0;
+    } else {
+      conversionSteps = [];
+      conversionIndex = 0;
+    }
+    if (!signal.aborted) publish({ index: 0, total: 0, playing: false });
   }
   function seek(target, keepPlaying = false) {
     if (signal.aborted || !$('home').hidden) return;
@@ -116,8 +132,15 @@ export function mountStudio(host, initialTopic, publish) {
       b.textContent = citations(ref)[0];
       b.onclick = () => {
         halt();
-        text('sourceTitle', b.textContent);
-        $('noteImage').src = paperUrl(key);
+        const src = paperUrl(key);
+        text('sourceTitle', src ? b.textContent : 'Exam scan unavailable');
+        if (src) {
+          $('noteImage').src = src;
+          $('noteImage').hidden = false;
+        } else {
+          $('noteImage').removeAttribute('src');
+          $('noteImage').hidden = true;
+        }
         $('sourceScan').showModal();
       };
       box.append(b);
@@ -125,7 +148,7 @@ export function mountStudio(host, initialTopic, publish) {
   }
   function subsetTable(m) {
     const d = m.dfa;
-    const table = '<table><tr><th>Set</th><th>NFA states</th>' + d.alphabet.map(c => '<th>' + c + '</th>').join('') + '</tr>' + d.states.map((s, j) => '<tr><td>' + (s === d.start ? '→ ' : '') + (d.accept.includes(s) ? '★ ' : '') + s + '</td><td>' + names(m.sets[j]) + '</td>' + d.alphabet.map(c => '<td>' + d.delta[s][c] + '</td>').join('') + '</tr>').join('') + '</table>';
+    const table = '<table><tr><th>Set</th><th>NFA states</th>' + d.alphabet.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr>' + d.states.map((s, j) => '<tr><td>' + (s === d.start ? '→ ' : '') + (d.accept.includes(s) ? '★ ' : '') + escapeHtml(s) + '</td><td>' + escapeHtml(names(m.sets[j])) + '</td>' + d.alphabet.map(c => '<td>' + escapeHtml(d.delta[s][c]) + '</td>').join('') + '</tr>').join('') + '</table>';
     return '<h3>Equivalent DFA</h3><p>Each row collects all states that can be active together. Start with the ε moves from q0. For each letter, take every matching arrow and then all possible ε moves. A set with a final state gets a star.</p>' + table;
   }
   const puzzles = [['Where does the pattern break?', 'abba', 'Compare each letter with its neighbour.', w => [...w].map((c, j) => c === w[j - 1] ? j : -1)], ['Can everyone find a partner?', 'aba', 'Pair letters from the left. A lone last letter has no partner.'], ['Which letter is left over?', 'aba', 'Make pairs from the left. You want exactly one extra letter.'], ['How many seats are free?', 'aba', 'Only two places are available.'], ['How many windows show 00?', '000', 'Slide by one place at a time. The middle zero can be used twice.'], ['Find the first change', 'aab', 'As soon as the letter changes you have seen both letters.'], ['Can you cut this into b and ab pieces?', 'abb', 'Every a must borrow the b immediately after it.'], ['Count backwards', 'bab', 'Cover the last letter. Read the letter just before it.'], ['Can the middle disappear?', 'ab', 'Keep the ends and try different amounts of space between them.'], ['Can one letter do both jobs?', 'a', 'The first and last position can be the same here.'], ['Make two piles', 'aabb', 'Pair each letter with its own kind. Only the b pile should have one left.'], ['Can two odd blocks work?', 'abbb', 'Two leftover letters can form a pair across the boundary.'], ['Add or multiply?', 'abb', 'Use one row per a and one column per b. Count the cells.'], ['Why does a single a fail?', 'a', 'This time two distinct positions are required.'], ['Do the two a’s touch?', 'aba', 'An intervening b breaks the required pair.']];
@@ -264,7 +287,7 @@ export function mountStudio(host, initialTopic, publish) {
     }, j) => '<g class="state" transform="translate(' + x + ' ' + y + ')">' + (j === m.s ? '<path d="M-54 0H-25"/>' : '') + '<circle r="22"/>' + (m.final.includes(j) ? '<circle r="18"/>' : '') + '<text y="5">q' + j + '</text></g>').join('');
     $('plot').innerHTML = '<svg role="img" aria-label="Automaton with ' + m.nodes.length + ' states. See transition table below." viewBox="0 0 ' + m.width + ' ' + m.height + '"><defs>' + ['var(--sub)', 'var(--accent)', 'var(--yes)', 'var(--no)'].map((v, j) => '<marker id="tip' + j + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="' + v + '"/></marker>').join('') + '</defs>' + lines + states + '</svg>';
     const cols = [...m.alphabet, ...(machineMode === 'E' ? ['ε'] : [])];
-    $('trans').innerHTML = '<p>Start → ' + fmt(m.s) + ' &nbsp; · &nbsp; Final ★ ' + names(m.final) + ' &nbsp; · &nbsp; ∅ means no move.</p><table><thead><tr><th>State</th>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + m.nodes.map((_, j) => '<tr><td>' + (j === m.s ? '→ ' : '') + (m.final.includes(j) ? '★ ' : '') + fmt(j) + '</td>' + cols.map(c => '<td>' + names(m.edges.filter(e => e.from === j && e.c === c).map(e => e.to)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    $('trans').innerHTML = '<p>Start → ' + escapeHtml(fmt(m.s)) + ' &nbsp; · &nbsp; Final ★ ' + escapeHtml(names(m.final)) + ' &nbsp; · &nbsp; ∅ means no move.</p><table><thead><tr><th>State</th>' + cols.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr></thead><tbody>' + m.nodes.map((_, j) => '<tr><td>' + (j === m.s ? '→ ' : '') + (m.final.includes(j) ? '★ ' : '') + escapeHtml(fmt(j)) + '</td>' + cols.map(c => '<td>' + escapeHtml(names(m.edges.filter(e => e.from === j && e.c === c).map(e => e.to))) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
     if (machineMode === 'E' && m.dfa.alphabet.length) $('trans').insertAdjacentHTML('beforeend', subsetTable(m));
     zoom = Math.min(1.14, Math.max(m.re === firstRE || m.re === guidedRE ? .37 : .62, ($('viewport').clientWidth - 4) / m.width));
     resizeGraph();
@@ -648,6 +671,7 @@ export function mountStudio(host, initialTopic, publish) {
       visible('start6', false);
       shadow.querySelectorAll('#lab details:not(#edit6)').forEach(x => x.hidden = true);
       machineNow = null;
+      clearTimeline();
       return;
     }
     visible('stage', true);
@@ -727,8 +751,7 @@ export function mountStudio(host, initialTopic, publish) {
   };
   $('restore').onclick = () => lab(li);
   $('pattern').oninput = () => {
-    pauseMachine();
-    update();
+    clearTimeline();
     text('pin', 'Edit expression');
     visible('stage', false);
     visible('start6', false);
@@ -793,7 +816,7 @@ export function mountStudio(host, initialTopic, publish) {
       b.className = 'question';
       b.style.animationDelay = Math.min(list.childElementCount * 32, 210) + 'ms';
       const sources = src.length ? src : ['Practice'];
-      b.innerHTML = '<span class="number">' + String(i + 1).padStart(2, '0') + '</span><span><strong>' + title + '</strong><span class="desc">' + desc + '</span><span class="src">' + sources[0] + (sources.length > 1 ? ' · +' + (sources.length - 1) + (sources.length === 2 ? ' source' : ' sources') : '') + '</span></span><span class="open">→</span>';
+      b.innerHTML = '<span class="number">' + String(i + 1).padStart(2, '0') + '</span><span><strong>' + escapeHtml(title) + '</strong><span class="desc">' + escapeHtml(desc) + '</span><span class="src">' + escapeHtml(sources[0]) + (sources.length > 1 ? ' · +' + (sources.length - 1) + (sources.length === 2 ? ' source' : ' sources') : '') + '</span></span><span class="open">→</span>';
       b.onclick = () => {
         returnY = scrollY;
         go((topic ? 'machine-' : 'lesson-') + (i + 1));
@@ -1036,7 +1059,7 @@ export function mountStudio(host, initialTopic, publish) {
     const box = $('verifier');
     if (box.dataset.word !== word || !box.querySelector('.ribbon')) {
       box.dataset.word = word;
-      box.innerHTML = '<div class="ribbon">' + [...(word || 'ε')].map(c => '<i>' + c + '</i>').join('') + '</div><strong></strong><p></p>';
+      box.innerHTML = '<div class="ribbon">' + [...(word || 'ε')].map(c => '<i>' + escapeHtml(c) + '</i>').join('') + '</div><strong></strong><p></p>';
     }
     box.querySelectorAll('i').forEach((el, k) => {
       el.className = (k < position ? 'past ' : '') + (position === k + 1 ? 'current ' : '') + (done && bad.includes(k) ? 'problem' : '');
@@ -1065,6 +1088,7 @@ export function mountStudio(host, initialTopic, publish) {
     $('verifier').className = bad >= 0 ? 'no' : '';
     if (bad !== -1) {
       text('verifier', 'Position ' + (bad + 1) + ' is outside the alphabet. Use only ' + alphabet(selected).split('').join(' and ') + ', or leave the box empty for ε.');
+      clearTimeline();
       return;
     }
     position = word.length;
@@ -1381,7 +1405,7 @@ export function mountStudio(host, initialTopic, publish) {
     $('matrix9').innerHTML = f.grid ? renderGrid(f) + (f.cell ? '<p>Green marks the entry we are updating. Purple marks the other entries we use.</p>' : '') : '';
     explainCell(f);
     const parts = f.parts || [],
-      labels = parts.length === 2 ? ['Old path', 'New path'] : ['Enter', 'Loop', 'Leave'];
+      labels = parts.length === 2 ? ['Rᵢⱼ', 'Rᵢₖ(Rₖₖ)*Rₖⱼ'] : ['Rᵢₖ', '(Rₖₖ)*', 'Rₖⱼ'];
     $('pieces9').innerHTML = parts.map((t, i) => `<div><span>${labels[i]}</span><strong>${t || '…'}</strong></div>`).join('');
     const val = f.formula || f.changes?.join(' · ') || (conversionMode === 2 ? solution.answer : '');
     visible('result9', !!val);
@@ -1393,7 +1417,7 @@ export function mountStudio(host, initialTopic, publish) {
       return `<span class="${ok ? '' : 'fail9'}">${t} · ${ok ? 'Accepted' : 'Rejected'}</span>`;
     }).join('') : '';
     if (conversionMode === 2) {
-      $('tape9').innerHTML = [...(trialWord || epsilon)].map((c, j) => `<span class="${j < f.pos ? 'read9' : j === f.pos ? 'now9' : ''}">${c}</span>`).join('');
+      $('tape9').innerHTML = [...(trialWord || epsilon)].map((c, j) => `<span class="${j < f.pos ? 'read9' : j === f.pos ? 'now9' : ''}">${escapeHtml(c)}</span>`).join('');
       const t = $('tape9'),
         target = t.children[Math.min(t.children.length - 1, f.pos)];
       if (target) t.scrollLeft += target.getBoundingClientRect().left - t.getBoundingClientRect().left - t.offsetWidth / 2 + 15;
@@ -1452,6 +1476,7 @@ export function mountStudio(host, initialTopic, publish) {
         visible('player9', false);
         text('tape9', '');
         $('last9').disabled = true;
+        clearTimeline();
         return;
       }
       const result = runBounded(() => traceConversion(model, trialWord, verification), step => !!step.ok);
@@ -1505,7 +1530,7 @@ export function mountStudio(host, initialTopic, publish) {
   $('word9').oninput = () => switchMethod(2);
   $('last9').onclick = () => seekConversion(conversionSteps.length - 1);
   shadow.addEventListener('keydown', e => {
-    if ($('reverse').hidden || $('player9').hidden || shadow.querySelector('dialog[open]') || e.target.matches('input,select,textarea') || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!active || $('reverse').hidden || $('player9').hidden || shadow.querySelector('dialog[open]') || e.target.matches('input,select,textarea') || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       seekConversion(conversionIndex + (e.key === 'ArrowRight' ? 1 : -1));
@@ -1516,9 +1541,16 @@ export function mountStudio(host, initialTopic, publish) {
 
   // A question is the optional fourth segment of the shared hash route.
   function route() {
+    if (!active && !signal.aborted) {
+      if ($('sourceScan').open) $('sourceScan').close();
+      if ($('uploadDialog').open) $('uploadDialog').close();
+      return;
+    }
     const wasInside = $('home').hidden;
     const hash = currentLesson(initialTopic, window.location.hash);
     if (!hash || signal.aborted) return;
+    if ($('sourceScan').open) $('sourceScan').close();
+    if ($('uploadDialog').open) $('uploadDialog').close();
     pause();
     stopConversion();
     visible('reverse', false);
@@ -1550,16 +1582,21 @@ export function mountStudio(host, initialTopic, publish) {
     }
     halt();
     sectionWatch?.disconnect();
-    const t = hash ? Math.max(0, bankNames.indexOf(hash.slice(1))) : initialTopic;
+    const bankIdx = hash ? bankNames.indexOf(hash.slice(1)) : -1;
+    const t = bankIdx >= 0 ? bankIdx : initialTopic;
     listTopic(t, t !== topic);
     visible('home', true);
     visible('learn', false);
     visible('lessonHead', false);
     update();
-    if (returnY) window.scrollTo({
-      top: returnY,
-      behavior: 'instant'
-    });else if (wasInside) scrollTop();
+    if (returnY) {
+      const targetY = returnY;
+      returnY = 0;
+      window.scrollTo({
+        top: targetY,
+        behavior: 'instant'
+      });
+    } else if (wasInside) scrollTop();
   }
   $('back').onclick = $('list').onclick = () => {
     go(bankNames[topic]);
@@ -1569,12 +1606,20 @@ export function mountStudio(host, initialTopic, publish) {
     go('lesson-' + ((selected + 1) % questions.length + 1));
   };
   $('exitScan').onclick = () => $('sourceScan').close();
+  $('sourceScan').addEventListener('click', e => {
+    if (e.target === $('sourceScan')) $('sourceScan').close();
+  });
+  $('uploadDialog').addEventListener('click', e => {
+    if (e.target === $('uploadDialog')) $('uploadDialog').close();
+  });
   for (const a of shadow.querySelectorAll('#jump a')) a.onclick = e => {
     e.preventDefault();
     halt();
     $(a.hash.slice(1)).scrollIntoView();
   };
-  window.addEventListener('scroll', follow, {
+  window.addEventListener('scroll', () => {
+    if (active) follow();
+  }, {
     passive: true,
     signal
   });
@@ -1610,10 +1655,10 @@ export function mountStudio(host, initialTopic, publish) {
   const proofSection = (heading, ...rows) => `<section><h3>${heading}</h3>${rows.map(s => s.startsWith('<') ? s : '<p>' + s + '</p>').join('')}</section>`;
   const formulaBlock = s => '<div class="formula12">' + s + '</div>';
   const statement = proofSection('Statement of the pumping lemma', 'If L is regular, there exists an integer p ≥ 1, called a <b>pumping length</b>, such that every w ∈ L with |w| ≥ p has a decomposition w = xyz satisfying all three conditions.', '<ol><li><b>|y| ≥ 1.</b> The repeated part contains at least one symbol.</li><li><b>|xy| ≤ p.</b> The repeated part ends within the first p symbols.</li><li><b>xy<sup>i</sup>z ∈ L for every integer i ≥ 0.</b> The same split must work for every number of copies.</li></ol>', 'Here x and z may be empty. By definition y⁰ = ε, so i = 0 gives xz, i = 1 gives xyz and i = 2 gives xyyz.');
-  function proofDiagram() {
-    return `<svg class="path12" viewBox="0 0 520 162" role="img" aria-label="An accepting run starts at q0, reads x to q, reads y back to q, and reads z to a final state f."><defs><marker id="tipPath12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="currentColor" d="M0 0L10 5 0 10Z"/></marker></defs><g stroke="currentColor" stroke-width="2.6" fill="none"><path d="M10 97H42 M101 97H230 M290 97H438" marker-end="url(#tipPath12)"/><path d="M101 97H230" marker-end="url(#tipPath12)"/><path d="M10 97H42" marker-end="url(#tipPath12)"/><circle cx="72" cy="97" r="28"/><circle cx="260" cy="97" r="28"/><circle cx="468" cy="97" r="28"/><circle cx="468" cy="97" r="23"/><path d="M241 76C176 0 344 0 279 76" stroke="var(--accent)" marker-end="url(#tipPath12)"/></g><g text-anchor="middle" fill="currentColor" font-size="20"><text x="72" y="104">q₀</text><text x="260" y="104">q</text><text x="468" y="104">f</text><text x="165" y="85">x</text><text x="260" y="18">y</text><text x="365" y="85">z</text><text x="260" y="150" font-size="15">Same state before and after y</text></g></svg>`;
+  function proofDiagram(markerId = 'tipPath12') {
+    return `<svg class="path12" viewBox="0 0 520 162" role="img" aria-label="An accepting run starts at q0, reads x to q, reads y back to q, and reads z to a final state f."><defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="currentColor" d="M0 0L10 5 0 10Z"/></marker></defs><g stroke="currentColor" stroke-width="2.6" fill="none"><path d="M10 97H42 M101 97H230 M290 97H438" marker-end="url(#${escapeHtml(markerId)})"/><path d="M101 97H230" marker-end="url(#${escapeHtml(markerId)})"/><path d="M10 97H42" marker-end="url(#${escapeHtml(markerId)})"/><circle cx="72" cy="97" r="28"/><circle cx="260" cy="97" r="28"/><circle cx="468" cy="97" r="28"/><circle cx="468" cy="97" r="23"/><path d="M241 76C176 0 344 0 279 76" stroke="var(--accent)" marker-end="url(#${escapeHtml(markerId)})"/></g><g text-anchor="middle" fill="currentColor" font-size="20"><text x="72" y="104">q₀</text><text x="260" y="104">q</text><text x="468" y="104">f</text><text x="165" y="85">x</text><text x="260" y="18">y</text><text x="365" y="85">z</text><text x="260" y="150" font-size="15">Same state before and after y</text></g></svg>`;
   }
-  const pumpingProof = () => statement + proofSection('Proof from a finite automaton', 'Let M = (Q, Σ, δ, q₀, F) be a DFA accepting L. Set p = |Q|. Choose an arbitrary accepted word w = a₁a₂…aₘ with m ≥ p. If there is no such word, the statement holds automatically.', 'Let rⱼ be the state reached after reading j symbols. Before reading anything r₀ = q₀. The first p symbols therefore give the following p + 1 state visits.', formulaBlock('r₀, r₁, r₂, …, rₚ'), 'There are only p distinct states available. By the <b>pigeonhole principle</b>, two visits must be to the same state. Thus rⱼ = rₖ = q for some 0 ≤ j &lt; k ≤ p.') + proofSection('Choose the three parts', formulaBlock('x = a₁…aⱼ &nbsp; &nbsp; y = aⱼ₊₁…aₖ &nbsp; &nbsp; z = aₖ₊₁…aₘ'), 'Then w = xyz. Since k &gt; j, |y| = k − j ≥ 1. Also |xy| = k ≤ p. These prove the first two conditions.', proofDiagram(), 'Let δ̂ denote the transition function extended to whole strings. Reading x reaches q. Reading y returns to that very same q. Reading z from q reaches a final state f because w is accepted.', formulaBlock('δ̂(q₀, x) = q &nbsp; &nbsp; δ̂(q, y) = q &nbsp; &nbsp; δ̂(q, z) = f ∈ F')) + proofSection('Prove that every repetition works', 'For i = 0, δ̂(q, ε) = q. If i copies of y return to q, one more copy also returns to q because δ̂(q, y) = q. Hence δ̂(q, yⁱ) = q for every i ≥ 0.', formulaBlock('δ̂(q₀, xyⁱz) = δ̂(δ̂(q, yⁱ), z) = δ̂(q, z) = f ∈ F'), 'Thus xyⁱz ∈ L for every i ≥ 0. All three conditions hold for the same split. Since w was arbitrary, the lemma is proved.') + proofSection('How to use the lemma', 'If a language is regular it must pass this test. To disprove regularity, assume a pumping length exists, choose a suitable word and show that <b>every</b> allowed split fails for some i. Finding just one bad split is insufficient. Passing this test alone does not establish regularity.');
+  const pumpingProof = () => statement + proofSection('Proof from a finite automaton', 'Let M = (Q, Σ, δ, q₀, F) be a DFA accepting L. Set p = |Q|. Choose an arbitrary accepted word w = a₁a₂…aₘ with m ≥ p. If there is no such word, the statement holds automatically.', 'Let rⱼ be the state reached after reading j symbols. Before reading anything r₀ = q₀. The first p symbols therefore give the following p + 1 state visits.', formulaBlock('r₀, r₁, r₂, …, rₚ'), 'There are only p distinct states available. By the <b>pigeonhole principle</b>, two visits must be to the same state. Thus rⱼ = rₖ = q for some 0 ≤ j &lt; k ≤ p.') + proofSection('Choose the three parts', formulaBlock('x = a₁…aⱼ &nbsp; &nbsp; y = aⱼ₊₁…aₖ &nbsp; &nbsp; z = aₖ₊₁…aₘ'), 'Then w = xyz. Since k &gt; j, |y| = k − j ≥ 1. Also |xy| = k ≤ p. These prove the first two conditions.', proofDiagram('tipPath12-exam'), 'Let δ̂ denote the transition function extended to whole strings. Reading x reaches q. Reading y returns to that very same q. Reading z from q reaches a final state f because w is accepted.', formulaBlock('δ̂(q₀, x) = q &nbsp; &nbsp; δ̂(q, y) = q &nbsp; &nbsp; δ̂(q, z) = f ∈ F')) + proofSection('Prove that every repetition works', 'For i = 0, δ̂(q, ε) = q. If i copies of y return to q, one more copy also returns to q because δ̂(q, y) = q. Hence δ̂(q, yⁱ) = q for every i ≥ 0.', formulaBlock('δ̂(q₀, xyⁱz) = δ̂(δ̂(q, yⁱ), z) = δ̂(q, z) = f ∈ F'), 'Thus xyⁱz ∈ L for every i ≥ 0. All three conditions hold for the same split. Since w was arbitrary, the lemma is proved.') + proofSection('How to use the lemma', 'If a language is regular it must pass this test. To disprove regularity, assume a pumping length exists, choose a suitable word and show that <b>every</b> allowed split fails for some i. Finding just one bad split is insufficient. Passing this test alone does not establish regularity.');
   function applicationProof(q) {
     const [language, len, why, out, violation, s, split, result, comment] = witnessArguments[q.id];
     const c = q.make(3)[0],
@@ -1646,7 +1691,7 @@ export function mountStudio(host, initialTopic, publish) {
     text('key9', s < 8 ? 'Two-state example' : 'Any number of states');
     text('phase9', f.tag);
     let html = '';
-    if (s === 0) html = '<div class="chain11"><div>Only a few states</div><div>Many letters to read</div><div>A state must repeat</div><div>A part we can skip or repeat</div></div>';else if (s < 5) html = exampleDFA(s);else if (s === 5) html = `<div class="lab11"><small>Two cuts · three parts</small><div class="split12"><span>x<b>ε</b>Before</span><span>y<b>aa</b>Round trip</span><span>z<b>b</b>After</span></div>${proofDiagram().replace('>q₀<', '>E<').replace('>q<', '>E<').replace('>f<', '>E<').replace('>x<', '>ε<').replace('>y<', '>aa<').replace('>z<', '>b<')}<p>All three visits labelled E are the same state.</p></div>`;else if (s === 6) html = `<div class="lab11"><small>How many copies of y = aa?</small>${repeatButtons()}${wordChips('aa'.repeat(copies) + 'b', 0, 2 * copies)}<strong>${2 * copies} a’s · Even · Accepted</strong><div class="trail12">E${' → O → E'.repeat(copies)} → E</div><p>${copies === 0 ? 'Delete aa. Only b remains.' : copies === 1 ? 'One copy gives the original word.' : 'Every extra aa adds two a’s. The count stays even.'}</p></div>`;else if (s === 7) html = `<div class="lab11"><small>Same word · two different cuts</small><div class="compare12">x = ε, y = a, z = ab${wordChips('aab', 0, 1)}<b class="bad12">Delete y → ab → odd → rejected</b></div><div class="compare12">x = ε, y = aa, z = b${wordChips('aab', 0, 2)}<b class="yes12">Delete y → b → even → accepted</b></div></div>`;else if (s === 8) html = '<div class="lab11"><small>Example with p = 3 states</small><div class="visits12"><span class="here12"><small>Start</small>A</span><span><small>1</small>B</span><span><small>2</small>C</span><span class="here12"><small>3</small>A</span></div><b>4 visits, only 3 different states</b><p>Here A repeats. In another machine, a different state might repeat sooner.</p></div>';else if (s < 12) html = `<div class="lab11">${proofDiagram()}<div class="split12"><span>x<b>j</b>symbols</span><span>y<b>k − j</b>symbols</span><span>z<b>m − k</b>symbols</span></div><p>0 ≤ j &lt; k ≤ p ≤ m &nbsp; · &nbsp; m = |w|</p></div>`;else if (s === 12) html = '<div class="chain11"><div>y has at least one letter</div><div>xy fits within the first p letters</div><div>Every number of copies of y works</div></div>';else html = '<div class="chain11"><div>The lemma gives p</div><div>You choose a long word</div><div>Allow every legal split</div><div>Choose a repeat count that breaks it</div></div>';
+    if (s === 0) html = '<div class="chain11"><div>Only a few states</div><div>Many letters to read</div><div>A state must repeat</div><div>A part we can skip or repeat</div></div>';else if (s < 5) html = exampleDFA(s);else if (s === 5) html = `<div class="lab11"><small>Two cuts · three parts</small><div class="split12"><span>x<b>ε</b>Before</span><span>y<b>aa</b>Round trip</span><span>z<b>b</b>After</span></div>${proofDiagram('tipPath12-stage').replace('>q₀<', '>E<').replace('>q<', '>E<').replace('>f<', '>E<').replace('>x<', '>ε<').replace('>y<', '>aa<').replace('>z<', '>b<')}<p>All three visits labelled E are the same state.</p></div>`;else if (s === 6) html = `<div class="lab11"><small>How many copies of y = aa?</small>${repeatButtons()}${wordChips('aa'.repeat(copies) + 'b', 0, 2 * copies)}<strong>${2 * copies} a’s · Even · Accepted</strong><div class="trail12">E${' → O → E'.repeat(copies)} → E</div><p>${copies === 0 ? 'Delete aa. Only b remains.' : copies === 1 ? 'One copy gives the original word.' : 'Every extra aa adds two a’s. The count stays even.'}</p></div>`;else if (s === 7) html = `<div class="lab11"><small>Same word · two different cuts</small><div class="compare12">x = ε, y = a, z = ab${wordChips('aab', 0, 1)}<b class="bad12">Delete y → ab → odd → rejected</b></div><div class="compare12">x = ε, y = aa, z = b${wordChips('aab', 0, 2)}<b class="yes12">Delete y → b → even → accepted</b></div></div>`;else if (s === 8) html = '<div class="lab11"><small>Example with p = 3 states</small><div class="visits12"><span class="here12"><small>Start</small>A</span><span><small>1</small>B</span><span><small>2</small>C</span><span class="here12"><small>3</small>A</span></div><b>4 visits, only 3 different states</b><p>Here A repeats. In another machine, a different state might repeat sooner.</p></div>';else if (s < 12) html = `<div class="lab11">${proofDiagram('tipPath12-stage')}<div class="split12"><span>x<b>j</b>symbols</span><span>y<b>k − j</b>symbols</span><span>z<b>m − k</b>symbols</span></div><p>0 ≤ j &lt; k ≤ p ≤ m &nbsp; · &nbsp; m = |w|</p></div>`;else if (s === 12) html = '<div class="chain11"><div>y has at least one letter</div><div>xy fits within the first p letters</div><div>Every number of copies of y works</div></div>';else html = '<div class="chain11"><div>The lemma gives p</div><div>You choose a long word</div><div>Allow every legal split</div><div>Choose a repeat count that breaks it</div></div>';
     host.innerHTML = html;
     for (const b of host.querySelectorAll('[data-copy]')) b.onclick = () => {
       copies = +b.dataset.copy;
@@ -1657,7 +1702,7 @@ export function mountStudio(host, initialTopic, publish) {
       transform: 'translateY(5px)'
     }, 0, 240);
   }
-  function showSplits(q) {
+  function showSplits(q, force = false) {
     const i = standardExponent(q);
     const cuts = [];
     for (let x = 0; x < pumpLength; x++) for (let t = 1; t <= pumpLength - x; t++) {
@@ -1669,8 +1714,15 @@ export function mountStudio(host, initialTopic, publish) {
       });
     }
     const ok = cuts.filter(e => e.ok).length;
-    $('cutsBox12').innerHTML = `<summary>Check every split for p = ${pumpLength} · ${cuts.length - ok} of ${cuts.length} fail at i = ${i}</summary><p>Each row uses the same word. Pick a row to see where y sits. For this p we can list every split. The exam proof below covers every possible p.</p><div class="wrap12"><table><thead><tr><th>Choose</th><th>x</th><th>y</th><th>z</th><th>After pumping</th><th>In L?</th></tr></thead><tbody>${cuts.map((e, j) => `<tr><td><button data-cut="${j}" aria-pressed="${e.x === prefixLength && e.t === loopLength}">${j + 1}</button></td><td>${e.a || 'ε'}</td><td>${e.b}</td><td>${e.c || 'ε'}</td><td>${e.u.length < 23 ? e.u : 'length ' + e.u.length}</td><td>${e.ok ? 'Yes' : 'No'}</td></tr>`).join('')}</tbody></table></div>`;
-    for (const b of $('cutsBox12').querySelectorAll('button')) b.onclick = () => {
+    const summaryText = `Check every split for p = ${pumpLength} · ${cuts.length - ok} of ${cuts.length} fail at i = ${i}`;
+    const box = $('cutsBox12');
+    const existingSummary = box.querySelector('summary');
+    if (!force && !box.open && existingSummary) {
+      existingSummary.textContent = summaryText;
+      return;
+    }
+    box.innerHTML = `<summary>${escapeHtml(summaryText)}</summary><p>Each row uses the same word. Pick a row to see where y sits. For this p we can list every split. The exam proof below covers every possible p.</p><div class="wrap12"><table><thead><tr><th>Choose</th><th>x</th><th>y</th><th>z</th><th>After pumping</th><th>In L?</th></tr></thead><tbody>${cuts.map((e, j) => `<tr><td><button data-cut="${j}" aria-pressed="${e.x === prefixLength && e.t === loopLength}">${j + 1}</button></td><td>${escapeHtml(e.a || 'ε')}</td><td>${escapeHtml(e.b)}</td><td>${escapeHtml(e.c || 'ε')}</td><td>${escapeHtml(e.u.length < 23 ? e.u : 'length ' + e.u.length)}</td><td>${e.ok ? 'Yes' : 'No'}</td></tr>`).join('')}</tbody></table></div>`;
+    for (const b of box.querySelectorAll('button')) b.onclick = () => {
       const e = cuts[+b.dataset.cut];
       prefixLength = e.x;
       loopLength = e.t;
@@ -1681,13 +1733,16 @@ export function mountStudio(host, initialTopic, publish) {
       });
     };
   }
+  $('cutsBox12').addEventListener('toggle', () => {
+    if ($('cutsBox12').open && currentProof?.make) showSplits(currentProof, true);
+  });
   function prepareProof(q) {
     copies = 0;
     visible('examBar12', true);
     visible('exam12', true);
     visible('work9', false);
     text('last9', 'Conclusion ↓');
-    $('exam12').innerHTML = `<div class="examTop12"><div class="cap">VTU · BCS503 · Module 2</div><h2>${q.title}</h2></div>${examAnswer(q)}<div class="actions12"><button id="print12">Print answer</button><button id="up12">Back to walkthrough ↑</button>${q.make ? '<button id="th12">Study the theorem →</button>' : q === pumpingTheorem ? '<button id="th12">Apply it to aⁿbⁿ →</button>' : ''}</div>`;
+    $('exam12').innerHTML = `<div class="examTop12"><div class="cap">VTU · BCS503 · Module 2</div><h2>${escapeHtml(q.title)}</h2></div>${examAnswer(q)}<div class="actions12"><button id="print12">Print answer</button><button id="up12">Back to walkthrough ↑</button>${q.make ? '<button id="th12">Study the theorem →</button>' : q === pumpingTheorem ? '<button id="th12">Apply it to aⁿbⁿ →</button>' : ''}</div>`;
     $('print12').onclick = () => {
       stopConversion();
       window.print();
@@ -1941,8 +1996,20 @@ export function mountStudio(host, initialTopic, publish) {
     }
     jump.value = conversionIndex;
     if (f.math) {
-      const parts = f.values.map((v, i) => '<span>' + ['Old', 'Enter', 'Loop*', 'Leave'][i] + '<b>' + v + '</b></span>').join('');
-      box.innerHTML = '<div class="four11">' + parts + '</div>' + f.math.map((v, i) => `<div><small>${['Rule', 'Substitute', 'Combine'][i]}</small><code>${v}</code></div>`).join('') + '<p>' + f.why + '</p>';
+      const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+      const SUB = '₀₁₂₃₄₅₆₇₈₉';
+      const toSup = n => String(n).split('').map(d => SUP[Number(d)] ?? d).join('');
+      const toSub = n => String(n).split('').map(d => SUB[Number(d)] ?? d).join('');
+      const [ci = 0, cj = 0, ck = 0] = f.cell || [];
+      const prev = 'R⁽' + toSup(ck) + '⁾';
+      const termLabels = [
+        prev + toSub(ci + 1) + toSub(cj + 1),
+        prev + toSub(ci + 1) + toSub(ck + 1),
+        '(' + prev + toSub(ck + 1) + toSub(ck + 1) + ')*',
+        prev + toSub(ck + 1) + toSub(cj + 1)
+      ];
+      const parts = f.values.map((v, i) => '<span>' + escapeHtml(termLabels[i]) + '<b>' + escapeHtml(v) + '</b></span>').join('');
+      box.innerHTML = '<div class="four11">' + parts + '</div>' + f.math.map((v, i) => `<div><small>${['Formula', 'Substitute', 'Combine'][i]}</small><code>${escapeHtml(v)}</code></div>`).join('') + '<p>' + escapeHtml(f.why) + '</p>';
     }
     if (f.grid) {
       const round = ['R⁽⁰⁾', 'R⁽¹⁾', 'R⁽²⁾', 'R⁽³⁾'].indexOf(f.gridLabel);
@@ -2027,9 +2094,11 @@ export function mountStudio(host, initialTopic, publish) {
       popup.style.top = (up ? box.top - popup.offsetHeight : box.bottom) + 'px';
       options.focus({ preventScroll: true });
       options.scrollTop = 0;
-      options.children[picker.selectedIndex].classList.add('hovered');
-      active = picker.selectedIndex;
-      options.setAttribute('aria-activedescendant', options.children[active].id);
+      if (picker.selectedIndex >= 0 && options.children[picker.selectedIndex]) {
+        options.children[picker.selectedIndex].classList.add('hovered');
+        active = picker.selectedIndex;
+        options.setAttribute('aria-activedescendant', options.children[active].id);
+      }
     }, { signal });
     options.onmouseleave = () => { preview.hidden = true; };
     options.onscroll = () => {
@@ -2108,7 +2177,7 @@ export function mountStudio(host, initialTopic, publish) {
       $('picture').src = fileURL = URL.createObjectURL(file.f);
       visible('picture', true);
     } else if (file.kind === 'pdf') {
-      $('pdfLink').href = fileURL = URL.createObjectURL(file.f);
+      $('pdfLink').href = fileURL = URL.createObjectURL(new Blob([file.f], { type: 'application/pdf' }));
       visible('pdfLink', true);
     } else text('fileContent', file.content);
     visible('attachment', true);
@@ -2124,7 +2193,7 @@ export function mountStudio(host, initialTopic, publish) {
     for (const f of input) {
       try {
         if (f.size > 33554432) throw Error('File exceeds 32 MB.');
-        const kind = ['image/png', 'image/jpeg', 'image/webp'].includes(f.type) ? 'image' : f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? 'pdf' : /\.(md|txt)$/i.test(f.name) ? 'text' : '';
+        const kind = ['image/png', 'image/jpeg', 'image/webp'].includes(f.type) ? 'image' : f.type === 'application/pdf' ? 'pdf' : /\.(md|txt)$/i.test(f.name) ? 'text' : '';
         if (!kind) throw Error('Use PNG, JPG, WebP, PDF, TXT or MD.');
         if (kind === 'text' && f.size > 200000) throw Error('Text files must be under 200 KB.');
         if (kind === 'image') {
@@ -2139,7 +2208,11 @@ export function mountStudio(host, initialTopic, publish) {
             URL.revokeObjectURL(tmp);
           }
         }
-        if (kind === 'pdf' && !(await f.slice(0, 1024).text()).includes('%PDF-')) throw Error('Cannot read this PDF.');
+        if (kind === 'pdf') {
+          const header = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+          const isPdf = header.length === 5 && header[0] === 0x25 && header[1] === 0x50 && header[2] === 0x44 && header[3] === 0x46 && header[4] === 0x2d;
+          if (!isPdf) throw Error('Cannot read this PDF.');
+        }
         attachments.push({
           name: f.name,
           kind,
@@ -2187,7 +2260,7 @@ export function mountStudio(host, initialTopic, publish) {
     surface.classList.remove('drag11');
   }
   document.addEventListener('dragenter', e => {
-    if (isFileDrop(e)) {
+    if (active && isFileDrop(e)) {
       e.preventDefault();
       dragDepth++;
       surface.classList.add('drag11');
@@ -2196,12 +2269,13 @@ export function mountStudio(host, initialTopic, publish) {
     signal
   });
   document.addEventListener('dragleave', () => {
+    if (!active) return;
     if (--dragDepth <= 0) clearDrop();
   }, {
     signal
   });
   document.addEventListener('dragover', e => {
-    if (isFileDrop(e)) {
+    if (active && isFileDrop(e)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
     }
@@ -2209,7 +2283,7 @@ export function mountStudio(host, initialTopic, publish) {
     signal
   });
   document.addEventListener('drop', e => {
-    if (!isFileDrop(e)) return;
+    if (!active || !isFileDrop(e)) return;
     e.preventDefault();
     clearDrop();
     if ($('sourceScan').open) $('sourceScan').close();
@@ -2227,6 +2301,14 @@ export function mountStudio(host, initialTopic, publish) {
   return {
     seek,
     toggle,
+    setActive(next) {
+      active = Boolean(next);
+      if (!active) {
+        halt();
+        clearDrop();
+        closePicker();
+      }
+    },
     destroy() {
       events.abort();
       pause();

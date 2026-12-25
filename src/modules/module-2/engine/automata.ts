@@ -203,12 +203,16 @@ export function compileRE(source: string, supplied?: string[], tokenCap = 100, s
   const tokens = [...source].filter(x => !/\s/u.test(x));
   if (source.length > 12000) throw new StepLimit();
   if (tokens.length > tokenCap || !tokens.length) throw Error("Enter 1–" + tokenCap + " tokens. Use ε for the empty word.");
-  let i = 0;
+  let i = 0,
+    depth = 0;
+  const MAX_DEPTH = 256;
   const symbols = new Set<string>();
   function atom(): Tree {
     const t = tokens[i++];
     if (t === '(') {
+      if (++depth > MAX_DEPTH) throw new StepLimit();
       const n = union();
+      depth--;
       if (tokens[i++] !== ')') throw Error("Missing closing parenthesis");
       return n;
     }
@@ -364,7 +368,7 @@ export function compileRE(source: string, supplied?: string[], tokenCap = 100, s
   function intern(set: number[]) {
     let j = sets.findIndex(z => z.join() === set.join());
     if (j < 0) {
-      if (sets.length === stateCap) throw Error("More than " + stateCap + " DFA states. Conversion stopped without a verdict.");
+      if (sets.length === stateCap) throw new StepLimit();
       j = sets.push(set) - 1;
       states.push('D' + j);
       if (set.includes(t)) accept.push('D' + j);
@@ -401,15 +405,16 @@ export function compileRE(source: string, supplied?: string[], tokenCap = 100, s
   };
 }
 
-// expression, sources, default method, trial word, contrasting word, intuition
+// expression, sources, default method, trial word, contrast/edge word, intuition
 export const labs: [string, string, Mode, string, string, string][] = [['(a+b)*abb', '18:4b.i 43:4c', 'N', 'aabb', 'abba', 'Save the last three letters for abb. An a might start that ending or belong to the prefix. Keep both possibilities alive.'], ['(a+b)*aa(a+b)*', '7:3b', 'E', 'baab', 'aba', 'The two stars allow any beginning and ending. Only the two neighbouring a’s are compulsory.'], ['(0+1)01(1+0)', '24:4a.i', 'E', '1010', '1100', 'There are four positions. Pick either bit, read 01, then pick either bit again.'], ['1(0+1)*0', '24:4a.ii', 'E', '1100', '01', 'Reserve 1 at the start and 0 at the end. Skip the loop for the shortest word, 10.'], ['(0+1)*011*', '24:4a.iii', 'E', '1011', '100', 'After any prefix, read 0 and at least one 1. Only the final 1 has its own star.'], ['(a+b)*abb(a+bb)', '1:3b.i', 'E', 'abba', 'abb', 'Read any prefix, then abb. The last fork adds either a or two b’s. Stopping at abb is too early.'], ['ab(a+b)*aab', '1:3b.ii', 'E', 'abaab', 'abab', 'Save ab for the beginning and aab for the end. They cannot share a letter.'], ['(0+1)*1(0+1)', '5:3c', 'E', '110', '101', 'A 1 must have exactly one bit after it. Try a different exit from the loop whenever another 1 appears.'], ['(a+b)*ab', '33:3c.i', 'N', 'bab', 'aba', 'Guess which a starts the last pair. Only a path that reads b and stops exactly at the end wins.'], ['(aa)*+(bb)*', '33:3c.ii', 'N', 'aaaa', 'aabb', 'Choose one side for the whole word. Each side accepts pairs of its own letter. Zero pairs also work.'], ['(0+11)0*1', '36:4b', 'E', '11001', '1111', 'Start with a single 0 or the block 11. Add any zeros, then a compulsory 1.'], ['(0+1)*0(0+1)*0', '38:4c.i', 'N', '010', '10', 'The word must end in 0 and have an earlier 0. The two stars can read different pieces.'], ['ab(a+b)*a', '38:4c.ii', 'N', 'abba', 'ab', 'Read ab first, loop over any middle, then take a final a.'], ['0101+101+011', '7:2a', 'N', '0101', '010', 'The paper gives three words. Treat each as one alternative. A prefix of a listed word is not enough.'], ['a*b*c*', '23:2c', 'E', 'abbc', 'bac', 'The paper gives three ordered blocks. Move to the next block for free. Once you leave a block you cannot go back.'], ['ε', '', 'E', 'ε', 'a', 'The word is empty. An ε arrow gets you to the finish without reading a letter.'], ['a', '', 'N', 'a', 'aa', 'One arrow reads one a. The input must end there.'], ['ab', '', 'E', 'ab', 'ba', 'Finish a before starting b. The connecting ε costs no letter.'], ['a+b', '', 'E', 'b', 'ab', 'A plus between two letters means choose one. You cannot take both branches in sequence.'], ['a*', '', 'E', 'aa', 'ε', 'The shortcut accepts zero copies. The return arrow allows one more a each time.'], ['aa*', '', 'E', 'aa', 'ε', 'The symbol a⁺ stands for one or more copies. Write one required a, then repeat freely.'], ['(a+b)*', '', 'E', 'abba', 'ε', 'Each lap can pick a different letter. Skipping the entire loop accepts the empty word.'], ['∅', '', 'N', 'ε', 'a', 'The empty language accepts no word. Even ε fails. In an ε-NFA the finish is unreachable. In the NFA there is no finish.']];
 export const fmt = (q: number) => 'q' + q;
 export const names = (a: number[]) => a.length ? '{' + a.map(fmt).join(', ') + '}' : '∅';
 
 function baseMachine(re: string, mode: Mode): Machine {
-  if (!/^[a-z0-9ε∅()+* ]+$/.test(re) || re.length > 50) throw Error('Use up to 50 characters with lowercase letters, digits, ε, ( ), + and *.');
-  const raw = compileRE(re, undefined, 50, 128);
-  const alphabet = raw.dfa.alphabet.length ? raw.dfa.alphabet : ['a', 'b'];
+  if (!/^[a-z0-9ε∅()+* ]+$/.test(re) || re.length > 50) throw Error('Use up to 50 characters with lowercase letters, digits, ε, ∅, ( ), + and *.');
+  let raw = compileRE(re, undefined, 50, 128);
+  if (!raw.dfa.alphabet.length) raw = compileRE(re, ['a', 'b'], 50, 128);
+  const alphabet = raw.dfa.alphabet;
   const {
     symbols,
     follow,
@@ -500,9 +505,13 @@ labs[guidedIndex][4] = '01';
 labs[guidedIndex][5] = 'The second bit from the right must be 1. The last bit can be 0 or 1. Everything before those two bits is optional.';
 
 export function subsetRows(m: Graph) {
+  const tick = budget(65536);
   const close = (start: number[]) => {
     const seen = new Set(start);
-    for (const q of seen) for (const e of m.edges) if (e.from === q && e.c === 'ε') seen.add(e.to);
+    for (const q of seen) {
+      tick();
+      for (const e of m.edges) if (e.from === q && e.c === 'ε') seen.add(e.to);
+    }
     return [...seen].sort((a, b) => a - b);
   };
   const sets: number[][] = [],
@@ -513,7 +522,7 @@ export function subsetRows(m: Graph) {
     const group = close(xs);
     let i = sets.findIndex(a => a.join() === group.join());
     if (i < 0) {
-      if (sets.length >= 256) throw Error('Choose a shorter expression for the table.');
+      if (sets.length >= 256) throw new StepLimit();
       i = sets.push(group) - 1;
       states.push('D' + i);
       if (group.some(q => m.final.includes(q))) accept.push('D' + i);
@@ -522,6 +531,7 @@ export function subsetRows(m: Graph) {
   }
   const start = register([m.s]);
   for (let i = 0; i < sets.length; i++) {
+    tick();
     const row: Record<string, string> = delta['D' + i] = {};
     for (const c of m.alphabet) row[c] = register(m.edges.filter(e => sets[i].includes(e.from) && e.c === c).map(e => e.to));
   }
@@ -1078,6 +1088,7 @@ export function witnessFrames(m: Graph, w: string) {
 
 export function traceFrames(m: Machine, w: string, all = false) {
   if (!all) return oneRoute(m, w, guidedRoute(m, w));
+  const tick = budget();
   const fs: Frame[] = [];
   for (const f of simulate(m, w)) {
     if (f.done) {
@@ -1109,6 +1120,7 @@ export function traceFrames(m: Machine, w: string, all = false) {
     } else {
       const prior = fs.at(-1)!.live;
       for (let j = 0; j < f.hot.length; j++) {
+        tick();
         const k = f.hot[j],
           e = m.edges[k],
           free = e.c === 'ε',
@@ -1153,8 +1165,9 @@ export function simulate(m: Machine, w: string) {
       ok: done && live.some(q => m.final.includes(q))
     });
   }
+  const hasEpsilon = m.edges.some(e => e.c === 'ε');
   function expand() {
-    if (m.mode !== 'E') return;
+    if (m.mode !== 'E' && !hasEpsilon) return;
     const got = new Set(live);
     let frontier = live;
     while (frontier.length) {

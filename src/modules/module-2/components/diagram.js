@@ -1,5 +1,10 @@
 // All coordinates are in the SVG viewBox. Keep semantic edge IDs separate
 // from grouped drawings so each symbol can move independently.
+export const escapeHtml = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+  )
 export const distance = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
 export const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 export const along = (p, q, d) => {
@@ -170,7 +175,7 @@ export function drawDiagram({
     const ink =
       chosen || ids.some((i) => f?.via.includes(i)) ? 1 : ids.some((i) => m.edges[i].on === '?') ? 2 : 0
     html +=
-      `<path class="edgeHit" data-wire="${id}" d="${g.path}"><title>${a} → ${b} · Drag to redirect</title></path>` +
+      `<path class="edgeHit" data-wire="${id}" d="${g.path}"><title>${escapeHtml(a)} → ${escapeHtml(b)} · Drag to redirect</title></path>` +
       path(g.path, ink)
     taken.push(g.start, g.end)
     stubs.set(key, { ...g, ids })
@@ -211,25 +216,26 @@ export function drawDiagram({
     g.ids.forEach((id, j) => {
       const e = m.edges[id],
         hot = id === edge || f?.via.includes(id)
-      const title = `${e.from} to ${e.to} on ${e.on}`
+      const safeTitle = escapeHtml(`${e.from} to ${e.to} on ${e.on}`)
       labels +=
         styleGroup(
-          `data-label="${id}" class="${hot ? 'picked ' : ''}${e.on === '?' ? 'unread' : ''}" tabindex="0" role="button" aria-label="${title}"`,
+          `data-label="${id}" class="${hot ? 'picked ' : ''}${e.on === '?' ? 'unread' : ''}" tabindex="0" role="button" aria-label="${safeTitle}"`,
           coords[j],
         ) +
-        `<title>${title} · Drag to a state or another arrow</title><rect class="tagBox" width="30" height="29" x="-15" y="-14.5" rx="8"/><text>${e.on}</text></g>`
+        `<title>${safeTitle} · Drag to a state or another arrow</title><rect class="tagBox" width="30" height="29" x="-15" y="-14.5" rx="8"/><text>${escapeHtml(e.on)}</text></g>`
     })
   }
   for (const s of m.states) {
     const p = pos[s],
       final = m.finals.includes(s),
       active = f?.active.includes(s),
-      sel = s === selected && edge < 0
+      sel = s === selected && edge < 0,
+      safeS = escapeHtml(s)
     nodes += styleGroup(
-      `data-state="${s}" class="${final ? 'final ' : ''}${active ? 'current ' : ''}${sel && !f ? 'picked ' : ''}${s === target ? 'magnet' : ''}" role="button" tabindex="0" aria-label="${s}${s === m.start ? ', start' : ''}${final ? ', final' : ''}${active ? ', active' : ''}"`,
+      `data-state="${safeS}" class="${final ? 'final ' : ''}${active ? 'current ' : ''}${sel && !f ? 'picked ' : ''}${s === target ? 'magnet' : ''}" role="button" tabindex="0" aria-label="${safeS}${s === m.start ? ', start' : ''}${final ? ', final' : ''}${active ? ', active' : ''}"`,
       p,
     )
-    nodes += `<title>${s} · Drag to move. Double-click to rename.</title><circle class="node" r="31"/>${final ? '<circle class="ring" r="25" stroke="var(--status-accept)" stroke-width="2.3" fill="none"/>' : ''}<text style="font-size:${s.length > 3 ? 13 : 18}px">${s}</text></g>`
+    nodes += `<title>${safeS} · Drag to move. Double-click to rename.</title><circle class="node" r="31"/>${final ? '<circle class="ring" r="25" stroke="var(--status-accept)" stroke-width="2.3" fill="none"/>' : ''}<text style="font-size:${s.length > 3 ? 13 : 18}px">${safeS}</text></g>`
     const candidates = [-0.79, 0.79, -2.35, 2.35, -1.57, 1.57, 0, Math.PI].map((a) => turn(p, a, 34))
     const cost = (c) =>
       taken.reduce((v, q) => v + Math.max(0, 30 - distance(c, q)), 0) +
@@ -237,8 +243,8 @@ export function drawDiagram({
     const port = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a))
     taken.push(port)
     nodes +=
-      styleGroup(`data-handle="${s}"`, port) +
-      `<title>Drag from ${s} to another state, or back to ${s} for a loop</title><circle r="17" fill="transparent"/><circle class="port" r="12.8"/><path d="M-4 4L4 -4M-3 -4H4V3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" pointer-events="none"/></g>`
+      styleGroup(`data-handle="${safeS}"`, port) +
+      `<title>Drag from ${safeS} to another state, or back to ${safeS} for a loop</title><circle r="17" fill="transparent"/><circle class="port" r="12.8"/><path d="M-4 4L4 -4M-3 -4H4V3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" pointer-events="none"/></g>`
   }
   if (!m.states.length) nodes = `<text x="${w / 2}" y="${h / 2}">Drop a state here to begin</text>`
   let ghost = ''

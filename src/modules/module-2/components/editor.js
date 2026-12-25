@@ -1,7 +1,12 @@
 import { run, parse, serialize, check, ENTRY, validState, limits } from '../engine/nfa'
-import { clip, distance, edgeKey, drawDiagram } from './diagram'
+import { clip, distance, edgeKey, drawDiagram, escapeHtml } from './diagram'
 import markup from './editor.html?raw'
 import stylesText from './editor.css?inline'
+
+const normalizeWord = (s) => {
+  const v = s.trim()
+  return /^(?:ε|eps(?:ilon)?)$/iu.test(v) ? '' : v
+}
 
 // Keep focus, shortcuts and pointer hit testing local to this editor.
 export function mountEditor(host, publish) {
@@ -9,16 +14,44 @@ export function mountEditor(host, publish) {
   root.innerHTML = '<style>' + stylesText + '</style>' + markup
   const lifecycle = new AbortController()
   const { signal } = lifecycle
+  let active = true
   const $ = (id) => root.getElementById(id)
   const set = (id, text) => ($(id).textContent = text)
   const message = (s = '') => set('notice', s)
   const on = (id, fn) => ($(id).onclick = fn)
   const esc = (a) => (a.length ? '{' + a.join(', ') + '}' : '∅')
   const svg = $('graph')
-  const small = window.matchMedia?.('(max-width: 640px)')
-  const width = small?.matches ? 424 : 960,
-    height = small?.matches ? 554 : 350
+  const smallQuery = window.matchMedia?.('(max-width: 640px)')
+  let isSmall = Boolean(smallQuery?.matches)
+  let width = isSmall ? 424 : 960,
+    height = isSmall ? 554 : 350
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+  const sizeObserver =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver((entries) => {
+          const w = entries[0]?.contentRect.width || 0
+          if (!w || gesture) return
+          const nextSmall = w <= 640
+          if (nextSmall === isSmall) return
+          const oldW = width,
+            oldH = height
+          isSmall = nextSmall
+          width = isSmall ? 424 : 960
+          height = isSmall ? 554 : 350
+          svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+          pos = Object.fromEntries(
+            Object.entries(pos).map(([k, p]) => [
+              k,
+              {
+                x: clip((p.x / oldW) * width, 65, width - 60),
+                y: clip((p.y / oldH) * height, 55, height - 64),
+              },
+            ]),
+          )
+          draw()
+        })
+      : null
+  sizeObserver?.observe($('scroller'))
   const options = (id, items, value) => {
     $(id).replaceChildren(...items.map((s) => new Option(s, s)))
     $(id).value = items.includes(value) ? value : items[0] || ''
@@ -65,7 +98,7 @@ export function mountEditor(host, publish) {
   }
   function arrange() {
     const n = m.states.length,
-      cols = small?.matches ? 2 : 4,
+      cols = isSmall ? 2 : 4,
       rows = Math.ceil(n / cols)
     const gap = (height - 150) / Math.max(1, rows - 1)
     pos = Object.fromEntries(
@@ -155,7 +188,7 @@ export function mountEditor(host, publish) {
     if (!from.length || gesture) return
     const r = from.pop()
     to.push(snapshot())
-    const layoutOnly = serialize(r.m) === serialize(m)
+    const layoutOnly = serialize(r.m) === serialize(m) && r.review === review
     ;({ m, pos, styles, selected, edge, review, pen } = r)
     if (!layoutOnly) $('trial').value = r.word
     refresh(layoutOnly, r.checked)
@@ -519,7 +552,7 @@ export function mountEditor(host, publish) {
       selection()
       set(
         'hint',
-        'New arrows use ' + pen + '. Drag a arrow handle to another state or back to its own circle.',
+        'New arrows use ' + pen + '. Drag an arrow handle to another state or back to its own circle.',
       )
     }
   }
@@ -594,6 +627,9 @@ export function mountEditor(host, publish) {
     selection()
   })
   $('checked').onchange = () => {
+    const before = snapshot()
+    before.checked = !$('checked').checked
+    remember(before)
     $('runDraft').disabled =
       !m.states.length || m.edges.some((e) => e.on === '?') || !$('checked').checked
     clear()
@@ -927,44 +963,55 @@ export function mountEditor(host, publish) {
         .querySelector(s ? '[data-state="' + s + '"]' : '[data-label="' + idx + '"]')
         ?.focus({ preventScroll: true })
   }
-  root.addEventListener('keydown', (e) => {
-    if ($('builder').hidden || editable(e.target) || e.isComposing || e.defaultPrevented) return
-    if (e.key === 'Escape') {
-      cancelDrag()
-      mode(false)
-      selectState(selected)
-      return
-    }
-    if (gesture) return
-    if (e.ctrlKey || e.metaKey) {
-      const k = e.key.toLowerCase()
-      if (k === 'z' || k === 'y') {
-        e.preventDefault()
-        if (e.shiftKey || k === 'y') restore(redo, undo)
-        else restore(undo, redo)
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      if (!active || $('builder').hidden || editable(e.target) || e.isComposing || e.defaultPrevented)
+        return
+      if (e.key === 'Escape') {
+        cancelDrag()
+        mode(false)
+        selectState(selected)
+        return
       }
-      return
-    }
-    if (e.altKey) return
-    if (e.key === 'Backspace' || e.key === 'Delete') {
-      if (!board.contains(e.target) && !$('arrows').contains(e.target)) return
-      e.preventDefault()
-      if (e.repeat) return
-      if ($('arrows').contains(e.target)) {
-        const i = Array.from($('arrows').children).indexOf(e.target.closest('span'))
-        if (i >= 0) removeEdge(i)
-      } else if (e.target.dataset.state) removeNode(e.target.dataset.state)
-      else if (e.target.dataset.label != null) removeEdge(Number(e.target.dataset.label))
-      else removeSelection()
-      svg.focus({ preventScroll: true })
-    } else if (e.key === 'F2' && selected && edge < 0) {
-      e.preventDefault()
-      startRename(selected)
-    } else if (board.contains(e.target) && [...m.alphabet, ENTRY].includes(e.key)) {
-      e.preventDefault()
-      useSymbol(e.key)
-    }
-  })
+      if (gesture) return
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase()
+        if (k === 'z' || k === 'y') {
+          e.preventDefault()
+          if (e.shiftKey || k === 'y') restore(redo, undo)
+          else restore(undo, redo)
+        }
+        return
+      }
+      if (e.altKey) return
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        if (!board.contains(e.target) && !$('arrows').contains(e.target)) return
+        e.preventDefault()
+        if (e.repeat) return
+        if ($('arrows').contains(e.target)) {
+          const i = Array.from($('arrows').children).indexOf(e.target.closest('span'))
+          if (i >= 0) {
+            removeEdge(i)
+            const nextBtn =
+              $('arrows').children[Math.min(i, $('arrows').children.length - 1)]?.querySelector('button')
+            ;(nextBtn || $('saveEdge')).focus({ preventScroll: true })
+          }
+          return
+        } else if (e.target.dataset.state) removeNode(e.target.dataset.state)
+        else if (e.target.dataset.label != null) removeEdge(Number(e.target.dataset.label))
+        else removeSelection()
+        svg.focus({ preventScroll: true })
+      } else if (e.key === 'F2' && selected && edge < 0) {
+        e.preventDefault()
+        startRename(selected)
+      } else if (board.contains(e.target) && [...m.alphabet, ENTRY].includes(e.key)) {
+        e.preventDefault()
+        useSymbol(e.key)
+      }
+    },
+    { signal },
+  )
 
   function result() {
     const last = trace.frames.at(-1),
@@ -976,15 +1023,17 @@ export function mountEditor(host, publish) {
     ])
     const table = (header, rows) =>
       '<div class="scroll"><table><thead><tr>' +
-      header.map((c) => '<th>' + c + '</th>').join('') +
+      header.map((c) => '<th>' + escapeHtml(c) + '</th>').join('') +
       '</tr></thead><tbody>' +
-      rows.map((r) => '<tr>' + r.map((v) => '<td>' + v + '</td>').join('') + '</tr>').join('') +
+      rows
+        .map((r) => '<tr>' + r.map((v) => '<td>' + escapeHtml(v) + '</td>').join('') + '</tr>')
+        .join('') +
       '</tbody></table></div>'
     $('solution').innerHTML =
-      `<h2>Test the word ${last.prefix || ENTRY}</h2><p><strong>1. Given.</strong> M = (Q, Σ, δ, ${m.start}, F), where Q = ${esc(m.states)}, Σ = ${esc(m.alphabet)} and F = ${esc(m.finals)}.</p><p><strong>2. Transition function.</strong> A missing move gives ∅. Follow ε arrows without reading another symbol.</p>${table(['State', ...columns], rows)}<p><strong>3. Trace.</strong> Start at the ε-closure of ${esc([m.start])}. For each symbol, take all matching moves and then the ε-closure of their destinations.</p>${table(
+      `<h2>Test the word ${escapeHtml(last.prefix || ENTRY)}</h2><p><strong>1. Given.</strong> M = (Q, Σ, δ, ${escapeHtml(m.start)}, F), where Q = ${escapeHtml(esc(m.states))}, Σ = ${escapeHtml(esc(m.alphabet))} and F = ${escapeHtml(esc(m.finals))}.</p><p><strong>2. Transition function.</strong> A missing move gives ∅. Follow ε arrows without reading another symbol.</p>${table(['State', ...columns], rows)}<p><strong>3. Trace.</strong> Start at the ε-closure of ${escapeHtml(esc([m.start]))}. For each symbol, take all matching moves and then the ε-closure of their destinations.</p>${table(
         ['Prefix', 'Before closure', 'After closure'],
         trace.frames.map((r) => [r.prefix || ENTRY, esc(r.moved), esc(r.active)]),
-      )}<p><strong>4. Conclusion.</strong> ${esc(last.active)} ∩ ${esc(m.finals)} = ${esc(last.active.filter((s) => m.finals.includes(s)))}. ${ok ? 'At least one reachable state is final. Accept.' : 'No reachable state is final. Reject.'}</p>`
+      )}<p><strong>4. Conclusion.</strong> ${escapeHtml(esc(last.active))} ∩ ${escapeHtml(esc(m.finals))} = ${escapeHtml(esc(last.active.filter((s) => m.finals.includes(s))))}. ${ok ? 'At least one reachable state is final. Accept.' : 'No reachable state is final. Reject.'}</p>`
   }
   function show() {
     const f = trace.frames[pointer],
@@ -1008,7 +1057,7 @@ export function mountEditor(host, publish) {
         : 'Rejected · No final state is reachable after all input.'
       : 'Read ' + pointer + ' of ' + trace.frames.at(-1).prefix.length + ' symbols.'
     $('traceCard').innerHTML =
-      `<small>Step ${pointer} of ${trace.frames.length - 1}</small><h2>${title}</h2><p>${note}</p><div class="formula mono">ε-closure(${esc(f.moved)}) = ${esc(f.active)}</div><strong>${conclusion}</strong>`
+      `<small>Step ${pointer} of ${trace.frames.length - 1}</small><h2>${escapeHtml(title)}</h2><p>${escapeHtml(note)}</p><div class="formula mono">ε-closure(${escapeHtml(esc(f.moved))}) = ${escapeHtml(esc(f.active))}</div><strong>${escapeHtml(conclusion)}</strong>`
     draw()
   }
   on('runDraft', () => {
@@ -1024,7 +1073,7 @@ export function mountEditor(host, publish) {
         editing >= 0
       )
         throw Error('Apply your pending changes or cancel the arrow edit before tracing.')
-      const r = run(m, w === ENTRY ? '' : w)
+      const r = run(m, normalizeWord(w))
       if (r.outcome === 'step_limit') throw Error('Step limit reached. There is no verdict.')
       trace = r
       $('playbox').hidden = false
@@ -1102,7 +1151,20 @@ export function mountEditor(host, publish) {
         'Compare the picture with the rules. Optional image reading uses an already available browser model. No upload or model installation.',
       )
     } else if (f.type === 'application/pdf') {
-      url = URL.createObjectURL(f)
+      const header = new Uint8Array(await f.slice(0, 5).arrayBuffer())
+      if (version !== epoch) return
+      const isPdf =
+        header.length === 5 &&
+        header[0] === 0x25 &&
+        header[1] === 0x50 &&
+        header[2] === 0x44 &&
+        header[3] === 0x46 &&
+        header[4] === 0x2d
+      if (!isPdf) {
+        set('fileInfo', 'This file is not a valid PDF.')
+        return
+      }
+      url = URL.createObjectURL(new Blob([f], { type: 'application/pdf' }))
       $('pdfLink').href = url
       $('pdfLink').hidden = false
       set('fileInfo', 'PDFs are for reference. Paste the transitions or select an image of one diagram.')
@@ -1121,9 +1183,17 @@ export function mountEditor(host, publish) {
   }
   on('detach', detach)
   $('sourceFile').onchange = (e) => attach(e.target.files[0])
-  $('inbox').ondragover = (e) => e.preventDefault()
+  $('inbox').ondragenter = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  $('inbox').ondragover = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
   $('inbox').ondrop = (e) => {
     e.preventDefault()
+    e.stopPropagation()
     attach(e.dataTransfer.files[0])
   }
   on('cancelAI', () => {
@@ -1256,8 +1326,13 @@ export function mountEditor(host, publish) {
       playing = true
       show()
     },
+    setActive(next) {
+      active = Boolean(next)
+      if (!active) pause()
+    },
     destroy() {
       lifecycle.abort()
+      sizeObserver?.disconnect()
       playing = false
       detach()
       root.replaceChildren()

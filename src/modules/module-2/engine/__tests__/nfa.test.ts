@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { run, parse, serialize } from '../nfa'
+import { run, parse, serialize, normalizeWord } from '../nfa'
 
 const source = ['states q0 q1 q2', 'alphabet 0 1', 'start q0', 'final q2', 'q0 ? q1', 'q1 1 q2'].join(
   '\n',
@@ -38,5 +38,17 @@ describe('Editable NFA', () => {
     expect(run(m, '001').outcome).toBe('accepted')
     expect(run(m, '011').outcome).toBe('rejected')
     expect(run(m, '001').frames[1].active).toEqual(['q1', 'q0'])
+  })
+  it('rejects duplicate headers, trailing commas, and negative step limits', () => {
+    expect(() => parse('states final q0\nalphabet a\nstart final\nfinal q0\nfinal a q0')).toThrow(/Duplicate final/)
+    expect(() => parse('states q0 q1\nalphabet a\nstart q0\nfinal q1\nstates q0 q1')).toThrow(/Duplicate states/)
+    expect(() => parse('states q0, q1,\nalphabet a\nstart q0\nfinal q1')).toThrow(/commas/)
+    const m = parse(source.replace('?', '0'))
+    expect(() => run(m, '', -1)).toThrow(/non-negative/)
+    expect(run(parse(source.replace('?', 'ε') + '\nq1 ε q0'), '', 0).outcome).toBe('step_limit')
+    expect(normalizeWord(' ε ')).toBe('')
+    expect(normalizeWord('EPS')).toBe('')
+    expect(normalizeWord('Epsilon')).toBe('')
+    expect(normalizeWord('101')).toBe('101')
   })
 })

@@ -201,6 +201,8 @@ export function unionOf(...terms: string[]) {
       if (r[z] === '(') level++;
       if (r[z] === ')') level--;
       if (!level && r[z] === '*') {
+        // Skip consecutive stars so a factor inside b** is never spliced out to leave a stray *.
+        while (r[z + 1] === '*') z++;
         const shorter = r.slice(0, begin) + r.slice(z + 1);
         if (shorter) extras.add(shorter);
       }
@@ -229,7 +231,8 @@ function isStarred(x: string) {
 
 export function kleeneStar(x: string) {
   if (!x || x === emptySet || x === epsilon) return epsilon;
-  const a = alternatives(x).filter(t => t !== epsilon).join('+');
+  const a = alternatives(x).filter(t => t && t !== epsilon && t !== emptySet).join('+');
+  if (!a) return epsilon;
   return isStarred(a) ? a : simpleStar(a);
 }
 
@@ -249,12 +252,16 @@ export function concatenate(...terms: string[]) {
 }
 
 export function buildAutomaton(q: Problem, choice = 0) {
-  const names = q.names.split(' '),
-    starts = [...(q.choices?.[choice][1] || q.starts || '0')].map(Number);
+  const names = q.names.split(' ');
+  if (names.length > 10) throw Error('Compact automaton encoding supports up to 10 states.');
+  const starts = [...(q.choices?.[choice][1] || q.starts || '0')].map(Number);
   const final = [...q.ends].map(Number),
     edges: Edge[] = [],
     a: Record<string, string> = {};
+  if (starts.some(v => !Number.isInteger(v) || v < 0 || v >= names.length)) throw Error('Invalid start state index in ' + q.title);
+  if (final.some(v => !Number.isInteger(v) || v < 0 || v >= names.length)) throw Error('Invalid final state index in ' + q.title);
   function put(from: number, to: number, c: string) {
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= names.length || to >= names.length) throw Error('Invalid edge index in ' + q.title);
     edges.push({
       from,
       to,
@@ -263,7 +270,11 @@ export function buildAutomaton(q: Problem, choice = 0) {
     const key = [from, to].join(',');
     a[key] = unionOf(a[key], c);
   }
-  for (const [i, j, ...letters] of q.links.split(' ')) for (const c of letters) put(+i, +j, c);
+  const trimmedLinks = q.links.trim();
+  if (trimmedLinks) for (const [i, j, ...letters] of trimmedLinks.split(/\s+/)) {
+    if (!letters.length) throw Error('Invalid edge definition in ' + q.title);
+    for (const c of letters) put(+i, +j, c);
+  }
   const alphabet = [...new Set(edges.map(e => e.c))].sort();
   let s = starts[0];
   if (starts.length > 1) {
@@ -486,9 +497,14 @@ export function kleeneTables(m: Model, answer: string) {
     a: m.a,
     hot: []
   };
-  const label = (k: number) => 'R⁽' + ['⁰', '¹', '²', '³', '⁴'][k] + '⁾';
-  const sub = (i: number) => '₁₂₃₄'[i],
+  const SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const SUB = '₀₁₂₃₄₅₆₇₈₉';
+  const toSuper = (n: number) => String(n).split('').map(d => SUPER[Number(d)] ?? d).join('');
+  const toSub = (n: number) => String(n).split('').map(d => SUB[Number(d)] ?? d).join('');
+  const label = (k: number) => 'R⁽' + toSuper(k) + '⁾';
+  const sub = (i: number) => toSub(i + 1),
     r = (k: number, i: number, j: number) => label(k) + sub(i) + sub(j);
+  const goalName = m.final.length ? names[m.final[0]] : emptySet;
   const g0 = ids.map(i => ids.map(j => unionOf(i === j ? epsilon : emptySet, m.a[[i, j].join(',')])));
   let grid = g0.map(row => row.map(() => '·'));
   const add = (o: Partial<ConversionFrame> & Pick<ConversionFrame, 'title' | 'desc' | 'tag'>) => {
@@ -500,9 +516,9 @@ export function kleeneTables(m: Model, answer: string) {
   };
   add({
     tag: 'Read the diagram',
-    title: 'Start at ' + names[m.s] + '. Finish at ' + names[m.final[0]] + '.',
+    title: 'Start at ' + names[m.s] + '. Finish at ' + goalName + '.',
     desc: 'A row tells us where we start. A column tells us where we end. Cell 12 means the first row and the second column. ' + (m.q.partial ? 'The paper asks for just the first two tables.' : 'The double circle marks the finish. We want every way to get there.'),
-    formula: pair(m.s, m.final[0]),
+    formula: pair(m.s, m.final[0] ?? m.s),
     caption: 'Our goal',
     focus: m.s
   });
@@ -540,12 +556,12 @@ export function kleeneTables(m: Model, answer: string) {
     add({
       tag,
       title: 'Can we go through ' + names[k] + '?',
-      desc: 'Keep the old path. Add any route that enters ' + names[k] + ', repeats its loop zero or more times, then leaves. Read all four values from the previous table.',
+      desc: 'Keep the previous path and add any route through ' + names[k] + ', repeating its loop zero or more times. Read all four terms from ' + label(k) + '.',
       grid,
       gridLabel: label(k),
       focus: k,
-      formula: 'old + enter · loop* · leave',
-      caption: 'Use this rule for every cell'
+      formula: label(k + 1) + 'ᵢⱼ = ' + label(k) + 'ᵢⱼ + ' + label(k) + 'ᵢₖ (' + label(k) + 'ₖₖ)* ' + label(k) + 'ₖⱼ',
+      caption: 'Kleene’s recurrence formula'
     });
     for (const i of ids) for (const j of ids) {
       const x = grid[i][k],
@@ -556,7 +572,7 @@ export function kleeneTables(m: Model, answer: string) {
         via = concatenate(x, loop, z),
         value = next[i][j];
       if (value !== old) cells.push([i, j]);
-      const symbolic = r(k, i, j) + ' + ' + r(k, i, k) + ' (' + r(k, k, k) + ')* ' + r(k, k, j);
+      const symbolic = r(k + 1, i, j) + ' = ' + r(k, i, j) + ' + ' + r(k, i, k) + ' (' + r(k, k, k) + ')* ' + r(k, k, j);
       const raw = old + ' + ' + [groupExpression(x), '(' + y + ')*', groupExpression(z)].join(' · ');
       const calc = old + ' + ' + via;
       const desc = x === emptySet ? 'We cannot get from ' + names[i] + ' to ' + names[k] + '. The detour is impossible, so keep the old entry.' : z === emptySet ? 'There is no way from ' + names[k] + ' to ' + names[j] + ' in this table. The new path contributes ∅.' : value === old ? 'This detour adds no new strings. The old entry already covers them.' : old === emptySet ? 'We had no path before. This time we can go through ' + names[k] + '. Keep only this new route.' : value === via ? 'The new route includes the old choice. A star allows zero trips around the loop. Write the result just once.' : 'There are two ways now. Keep the old route and the new route, joined with +.';
@@ -597,7 +613,7 @@ export function kleeneTables(m: Model, answer: string) {
   const final = unionOf(...m.final.map(i => grid[m.s][i]));
   add({
     tag: 'Final answer',
-    title: 'Read ' + r(ids.length, m.s, m.final[0]) + '.',
+    title: 'Read ' + (m.final.length ? r(ids.length, m.s, m.final[0]) : emptySet) + '.',
     desc: 'Find the start row and the final column. Now every state is allowed in between. ' + m.q.hint,
     grid,
     gridLabel: label(ids.length),

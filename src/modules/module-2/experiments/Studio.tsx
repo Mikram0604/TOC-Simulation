@@ -52,6 +52,8 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
   const [timeline, setTimeline] = useState<Timeline>({ index: 0, total: 0, playing: false })
   const [speed, setSpeed] = useState<PlaybackSpeed>(1)
   const [error, setError] = useState('')
+  const [retryKey, setRetryKey] = useState(0)
+  const [night, setNight] = useState(false)
   const completed = useRef(false)
   const { index, total, playing } = timeline
 
@@ -60,23 +62,35 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
     try {
       const studio = editor
         ? mountEditor(host.current, setTimeline)
-        : mountStudio(host.current, topic, setTimeline)
+        : mountStudio(host.current, topic as 0 | 1 | 2 | 3 | 4, setTimeline)
       controller.current = studio
+      studio.setActive(active)
+      setError('')
+      const surface = host.current.shadowRoot?.querySelector('.studio') as HTMLElement | null
+      const syncTheme = () => setNight(surface?.dataset.theme === 'night')
+      syncTheme()
+      const themeObserver = surface ? new MutationObserver(syncTheme) : null
+      if (surface && themeObserver) {
+        themeObserver.observe(surface, { attributes: true, attributeFilter: ['data-theme'] })
+      }
       return () => {
+        themeObserver?.disconnect()
         studio.destroy()
         controller.current = null
       }
     } catch (cause) {
       console.error(cause)
-      setError('The workspace could not open. Return to the experiment list and try again.')
+      setError('The workspace could not open. Retry or return to the experiment list.')
     }
-  }, [topic, editor])
+  }, [topic, editor, retryKey])
 
   useEffect(() => {
-    if (!active && playing) {
-      controller.current?.seek(index)
-      return
-    }
+    controller.current?.setActive(active)
+    if (!active && playing) controller.current?.seek(index)
+  }, [active, playing, index])
+
+  useEffect(() => {
+    if (!active) return
     if (!playing || index >= total - 1) return
     const delay = editor ? 1300 : topic === 0 ? 1040 : topic === 1 ? 2700 : 3100
     const timer = window.setTimeout(() => controller.current?.seek(index + 1, true), delay / speed)
@@ -101,16 +115,49 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
 
   if (error)
     return (
-      <p role="alert" className="text-reject">
-        {error}
-      </p>
+      <div role="alert" className="space-y-2 rounded-lg border border-reject bg-reject-soft p-3 text-sm text-reject">
+        <p>{error}</p>
+        <button
+          type="button"
+          className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-elevated"
+          onClick={() => {
+            setError('')
+            setRetryKey((k) => k + 1)
+          }}
+        >
+          Retry
+        </button>
+      </div>
     )
+  const nightVars = night
+    ? ({
+        '--bg-canvas-rgb': '15 23 42',
+        '--bg-surface-rgb': '29 38 56',
+        '--bg-elevated-rgb': '40 50 70',
+        '--bg-muted-rgb': '51 65 85',
+        '--text-primary-rgb': '248 250 252',
+        '--text-secondary-rgb': '203 213 225',
+        '--text-muted-rgb': '148 163 184',
+        '--border-subtle-rgb': '51 65 85',
+        '--border-strong-rgb': '71 85 105',
+        '--bg-canvas': '#0f172a',
+        '--bg-surface': '#1d2638',
+        '--bg-elevated': '#283246',
+        '--text-primary': '#f8fafc',
+        '--text-secondary': '#cbd5e1',
+        '--text-muted': '#94a3b8',
+        '--border-subtle': '#334155',
+        '--border-strong': '#475569',
+      } as React.CSSProperties)
+    : undefined
+
   return (
     <div ref={host} data-studio={editor ? 'editor' : topic + 1} className="min-w-0 scroll-mt-16">
       {total > 0 && (
         <div
           slot={editor ? 'trace' : topic === 0 ? 'string' : topic === 1 ? 'machine' : 'proof'}
           className="w-full min-w-0 text-ink"
+          style={nightVars}
         >
           <SimulationControls
             disabled={total <= 1}
