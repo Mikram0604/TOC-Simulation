@@ -1,10 +1,12 @@
-import { BookOpen, ChevronRight, Cpu, Home, Menu } from 'lucide-react';
+import { BookOpen, ChevronRight, Cpu, Home, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { LabRoute } from '@/app/router';
 import type { ExperimentDefinition, ModuleDefinition } from '@/shared/types';
 
 interface NavbarProps {
-  sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  isMobileOpen: boolean;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
   onNavigate: (route: LabRoute) => void;
   activeModule?: ModuleDefinition;
   activeExperiment?: ExperimentDefinition;
@@ -13,8 +15,10 @@ interface NavbarProps {
 }
 
 export function Navbar({
-  sidebarOpen,
   onToggleSidebar,
+  isMobileOpen,
+  isCollapsed,
+  onToggleCollapse,
   onNavigate,
   activeModule,
   activeExperiment,
@@ -25,15 +29,33 @@ export function Navbar({
     <header className="lab-print-hidden sticky top-0 z-30 h-14 border-b border-border-subtle bg-surface/95 backdrop-blur">
       <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
+          {/* Mobile drawer toggle */}
           <button
             type="button"
             onClick={onToggleSidebar}
-            aria-expanded={sidebarOpen}
+            aria-expanded={isMobileOpen}
             aria-controls="mobile-lab-sidebar"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary hover:bg-elevated lg:hidden"
-            aria-label="Toggle navigation sidebar"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
+            aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            title={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
             <Menu className="h-4 w-4" />
+          </button>
+
+          {/* Tablet/Desktop collapse toggle */}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:inline-flex"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
           </button>
 
           <button

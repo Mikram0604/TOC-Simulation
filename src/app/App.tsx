@@ -1,5 +1,5 @@
-import { Compass, ArrowLeft } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Compass } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dashboard } from '@/app/Dashboard';
 import { ModulePage } from '@/app/ModulePage';
 import {
@@ -20,9 +20,35 @@ const VALID_EXPERIMENT_KEYS = new Set(
   MODULES.flatMap((mod) => mod.experiments.map((exp) => experimentKey(mod.id, exp.id))),
 );
 
+const SIDEBAR_COLLAPSED_KEY = 'toc_virtual_lab_sidebar_collapsed_v1';
+
+function getInitialSidebarCollapsed(): boolean {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage access errors
+  }
+  return typeof window !== 'undefined' ? window.innerWidth < 1024 : false;
+}
+
 export function App() {
   const { route, navigate } = useHashRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(getInitialSidebarCollapsed);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage quota or private browsing errors
+      }
+      return next;
+    });
+  }, []);
   const {
     progress,
     storageError,
@@ -35,7 +61,6 @@ export function App() {
   } = useLabProgress();
 
   const totalExperimentsCount = getTotalExperimentCount();
-
   // Only count completed keys that belong to currently registered experiments.
   const completedCount = useMemo(
     () =>
@@ -45,12 +70,21 @@ export function App() {
     [progress.completedExperiments],
   );
 
-  // Filter recently accessed experiments against currently registered modules/experiments.
+  // Filter recently accessed experiments against currently registered modules/experiments,
+  // refreshing titles/module labels in case upstream renumbered an experiment.
   const validRecentExperiments = useMemo(
     () =>
-      progress.recentExperiments.filter((entry) =>
-        VALID_EXPERIMENT_KEYS.has(experimentKey(entry.moduleId, entry.experimentId)),
-      ),
+      progress.recentExperiments
+        .map((entry) => {
+          const match = getExperimentById(entry.moduleId, entry.experimentId);
+          if (!match) return null;
+          return {
+            ...entry,
+            title: `Exp ${match.experiment.number}: ${match.experiment.title}`,
+            moduleTitle: `Module ${match.module.number}`,
+          };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
     [progress.recentExperiments],
   );
 
@@ -79,7 +113,7 @@ export function App() {
         moduleTitle: `Module ${expMatch.module.number}`,
       });
     }
-  }, [expMatch, recordRecentExperiment]);
+  }, [expMatch?.module.id, expMatch?.experiment.id, recordRecentExperiment]);
 
   const notFoundPath =
     route.kind === 'not-found'
@@ -96,8 +130,10 @@ export function App() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <Navbar
-        sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
+        isMobileOpen={sidebarOpen}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
         onNavigate={navigate}
         activeModule={activeModule}
         activeExperiment={expMatch?.experiment}
@@ -110,6 +146,7 @@ export function App() {
           modules={MODULES}
           route={route}
           isOpen={sidebarOpen}
+          isCollapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onNavigate={navigate}
           isCompleted={isCompleted}

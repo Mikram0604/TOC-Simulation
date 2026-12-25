@@ -14,7 +14,24 @@ export interface PCPInstance {
   name: string;
   source: string;
   dominoes: PCPDomino[];
+  demoSequence: number[];
+  hasKnownSolution: boolean;
   note: string;
+}
+
+export interface PCPWalkthroughStep {
+  stepNumber: number;
+  selectedDominoIndex: number | null;
+  addedTop: string;
+  addedBottom: string;
+  sequence: number[];
+  topString: string;
+  bottomString: string;
+  commonPrefixLength: number;
+  isMatch: boolean;
+  isValidPrefix: boolean;
+  firstMismatchIndex: number | null;
+  explanation: string;
 }
 
 export interface PCPEvaluation {
@@ -45,10 +62,9 @@ export function evaluatePCPSequence(
 
   for (const idx of sequence) {
     const dom = byIndex.get(idx);
-    if (dom) {
-      topString += dom.top;
-      bottomString += dom.bottom;
-    }
+    if (!dom) throw new RangeError(`Unknown domino index: ${idx}`);
+    topString += dom.top;
+    bottomString += dom.bottom;
   }
 
   const minLen = Math.min(topString.length, bottomString.length);
@@ -79,6 +95,70 @@ export function evaluatePCPSequence(
   };
 }
 
+export function buildPCPWalkthrough(
+  dominoes: PCPDomino[],
+  targetSequence: number[],
+): PCPWalkthroughStep[] {
+  const byIndex = new Map(dominoes.map((d) => [d.index, d]));
+  const steps: PCPWalkthroughStep[] = [
+    {
+      stepNumber: 0,
+      selectedDominoIndex: null,
+      addedTop: '',
+      addedBottom: '',
+      sequence: [],
+      topString: '',
+      bottomString: '',
+      commonPrefixLength: 0,
+      isMatch: false,
+      isValidPrefix: true,
+      firstMismatchIndex: null,
+      explanation:
+        targetSequence.length > 0
+          ? `Ready to step through sequence [${targetSequence.join(', ')}]. Press Play or Next Step to select Domino ${targetSequence[0]}.`
+          : 'No dominoes selected yet. Click dominoes or play a worked example.',
+    },
+  ];
+
+  for (let i = 0; i < targetSequence.length; i += 1) {
+    const seq = targetSequence.slice(0, i + 1);
+    const chosenIndex = targetSequence[i];
+    const dom = byIndex.get(chosenIndex);
+    const addedTop = dom?.top ?? '';
+    const addedBottom = dom?.bottom ?? '';
+    const evalRes = evaluatePCPSequence(dominoes, seq);
+    const isLast = i === targetSequence.length - 1;
+
+    let explanation = `Appended Domino ${chosenIndex} (top "${addedTop}", bottom "${addedBottom}"). TOP = "${evalRes.topString}", BOTTOM = "${evalRes.bottomString}". `;
+    if (evalRes.isMatch) {
+      explanation += `Exact match verified! Both strings equal "${evalRes.topString}" (length ${evalRes.topString.length}).`;
+    } else if (!evalRes.isValidPrefix) {
+      explanation += `Mismatch detected at index ${evalRes.firstMismatchIndex}: "${evalRes.topString[evalRes.firstMismatchIndex!] ?? '∅'}" ≠ "${evalRes.bottomString[evalRes.firstMismatchIndex!] ?? '∅'}".`;
+    } else if (isLast) {
+      explanation += `Prefixes match for ${evalRes.commonPrefixLength} characters, but lengths differ (${evalRes.topString.length} vs ${evalRes.bottomString.length}) — not a complete match.`;
+    } else {
+      explanation += `First ${evalRes.commonPrefixLength} characters match so far; moving to the next domino.`;
+    }
+
+    steps.push({
+      stepNumber: i + 1,
+      selectedDominoIndex: chosenIndex,
+      addedTop,
+      addedBottom,
+      sequence: seq,
+      topString: evalRes.topString,
+      bottomString: evalRes.bottomString,
+      commonPrefixLength: evalRes.commonPrefixLength,
+      isMatch: evalRes.isMatch,
+      isValidPrefix: evalRes.isValidPrefix,
+      firstMismatchIndex: evalRes.firstMismatchIndex,
+      explanation,
+    });
+  }
+
+  return steps;
+}
+
 /**
  * Bounded BFS solver for PCP.
  * Note: PCP is undecidable in general! This bounded search only explores
@@ -99,6 +179,13 @@ export function boundedSearchPCP(
     };
   }
 
+  if (maxDepth < 1 || maxNodes < 1) {
+    return {
+      found: false, sequence: null, exploredNodes: 0, maxDepthSearched: 0,
+      explanation: 'The search budget is empty. No conclusion can be drawn.',
+    };
+  }
+
   interface QueueNode {
     seq: number[];
     top: string;
@@ -110,6 +197,7 @@ export function boundedSearchPCP(
 
   // Seed with every valid starting domino whose top/bottom share a full prefix
   for (const d of dominoes) {
+    if (queue.length >= maxNodes) break;
     const minL = Math.min(d.top.length, d.bottom.length);
     if (d.top.slice(0, minL) === d.bottom.slice(0, minL)) {
       queue.push({ seq: [d.index], top: d.top, bottom: d.bottom });
@@ -117,28 +205,14 @@ export function boundedSearchPCP(
   }
 
   const visited = new Set<string>();
-  const queuedKeys = new Set<string>();
-  for (const node of queue) {
-    const minL = Math.min(node.top.length, node.bottom.length);
-    const key =
-      node.top.length >= node.bottom.length
-        ? `T:${node.top.slice(minL)}`
-        : `B:${node.bottom.slice(minL)}`;
-    queuedKeys.add(key);
-  }
   let deepest = 0;
 
   while (queue.length > 0 && explored < maxNodes) {
     const cur = queue.shift()!;
-    const minL = Math.min(cur.top.length, cur.bottom.length);
-    const stateKey =
-      cur.top.length >= cur.bottom.length
-        ? `T:${cur.top.slice(minL)}`
-        : `B:${cur.bottom.slice(minL)}`;
+    explored += 1;
+    deepest = Math.max(deepest, cur.seq.length);
 
     if (cur.top === cur.bottom && cur.seq.length > 0) {
-      explored += 1;
-      deepest = Math.max(deepest, cur.seq.length);
       return {
         found: true,
         sequence: cur.seq,
@@ -148,30 +222,28 @@ export function boundedSearchPCP(
       };
     }
 
-    if (visited.has(stateKey)) {
-      continue;
-    }
-    visited.add(stateKey);
-    explored += 1;
-    deepest = Math.max(deepest, cur.seq.length);
-
     if (cur.seq.length >= maxDepth) {
       continue;
     }
 
+    // Track remainder state (which side is ahead and by what suffix) to prune redundant cycles
+    const minL = Math.min(cur.top.length, cur.bottom.length);
+    const stateKey =
+      cur.top.length >= cur.bottom.length
+        ? `T:${cur.top.slice(minL)}`
+        : `B:${cur.bottom.slice(minL)}`;
+
+    if (visited.has(stateKey)) {
+      continue;
+    }
+    visited.add(stateKey);
+
     for (const d of dominoes) {
+      if (explored + queue.length >= maxNodes) break;
       const nextTop = cur.top + d.top;
       const nextBottom = cur.bottom + d.bottom;
       const nextMin = Math.min(nextTop.length, nextBottom.length);
       if (nextTop.slice(0, nextMin) === nextBottom.slice(0, nextMin)) {
-        const nextKey =
-          nextTop.length >= nextBottom.length
-            ? `T:${nextTop.slice(nextMin)}`
-            : `B:${nextBottom.slice(nextMin)}`;
-        if (nextKey !== 'T:' && nextKey !== 'B:' && (visited.has(nextKey) || queuedKeys.has(nextKey))) {
-          continue;
-        }
-        queuedKeys.add(nextKey);
         queue.push({
           seq: [...cur.seq, d.index],
           top: nextTop,
@@ -181,15 +253,12 @@ export function boundedSearchPCP(
     }
   }
 
-  const hitNodeLimit = queue.length > 0 && explored >= maxNodes;
   return {
     found: false,
     sequence: null,
     exploredNodes: explored,
     maxDepthSearched: deepest,
-    explanation: hitNodeLimit
-      ? `No match found before hitting node limit (${explored} states explored, maxDepthSearched: ${deepest} of requested depth ≤ ${maxDepth}). Because PCP is undecidable in general, no algorithm can always decide arbitrary instances.`
-      : `No match found within bounded search (depth ≤ ${maxDepth}, maxDepthSearched: ${deepest}, ${explored} states explored). Because PCP is undecidable in general, no algorithm can always decide arbitrary instances.`,
+    explanation: `No match found within bounded search (depth ≤ ${maxDepth}, ${explored} states explored). This search result alone does not prove that no solution exists.`,
   };
 }
 
@@ -203,7 +272,9 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 2, top: 'bb', bottom: 'ba' },
       { index: 3, top: 'abb', bottom: 'b' },
     ],
-    note: 'Solution sequence: 1, 2, 1, 3 → "aabbaabb".',
+    demoSequence: [1, 2, 1, 3],
+    hasKnownSolution: true,
+    note: 'Solution sequence: 1, 2, 1, 3 → "aabbaaabb".',
   },
   {
     id: 'pcp-notes-q1',
@@ -214,6 +285,8 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 2, top: '10111', bottom: '10' },
       { index: 3, top: '10', bottom: '0' },
     ],
+    demoSequence: [2, 1, 1, 3],
+    hasKnownSolution: true,
     note: 'Solution sequence: 2, 1, 1, 3 → "101111110".',
   },
   {
@@ -225,6 +298,8 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 2, top: 'aa', bottom: 'aaa' },
       { index: 3, top: 'aaa', bottom: 'aa' },
     ],
+    demoSequence: [2, 1, 3],
+    hasKnownSolution: true,
     note: 'Solution sequence: 2, 1, 3 → "aaabbaaa".',
   },
   {
@@ -237,6 +312,8 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 3, top: 'ca', bottom: 'a' },
       { index: 4, top: 'ac', bottom: 'c' },
     ],
+    demoSequence: [2, 1, 3, 4],
+    hasKnownSolution: true,
     note: 'Solution sequence: 2, 1, 3, 4 → "abcaac".',
   },
   {
@@ -248,6 +325,8 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 2, top: '0', bottom: '100' },
       { index: 3, top: '1', bottom: '00' },
     ],
+    demoSequence: [1, 3, 1, 1, 3, 2, 2],
+    hasKnownSolution: true,
     note: 'Shortest solution found: 1, 3, 1, 1, 3, 2, 2.',
   },
   {
@@ -259,18 +338,20 @@ export const PCP_PRESETS: PCPInstance[] = [
       { index: 2, top: 'bab', bottom: 'ba' },
       { index: 3, top: 'bbaaa', bottom: 'bab' },
     ],
+    demoSequence: [2, 1, 3, 2],
+    hasKnownSolution: false,
     note: 'No solution: every top string is longer than its bottom string, so the two sides can never have equal length.',
   },
 ];
 
 /* --------------------------------------------------------------------------
- * Language Hierarchy & Diagonalization Helpers (Hopcroft 9.1–9.2)
+ * Language Classification Helpers (Hopcroft 9.1–9.2)
  * -------------------------------------------------------------------------- */
 export interface LanguageClassificationItem {
   id: string;
   name: string;
   notation: string;
-  category: 'decidable' | 're-undecidable' | 'non-re';
+  category: 'decidable' | 're-undecidable';
   tmBehaviorOnIn: string;
   tmBehaviorOnOut: string;
   explanation: string;
@@ -316,25 +397,5 @@ export const LANGUAGE_CLASSIFICATIONS: LanguageClassificationItem[] = [
     tmBehaviorOnOut: 'May Search Forever',
     explanation:
       'RE but Undecidable: breadth-first search finds a match if one exists, but may search endlessly if no match exists.',
-  },
-  {
-    id: 'lang-ld',
-    name: 'Diagonalization Language',
-    notation: 'L_d = { w_i | M_i does not accept w_i }',
-    category: 'non-re',
-    tmBehaviorOnIn: 'No TM recognizes L_d',
-    tmBehaviorOnOut: 'No TM recognizes L_d',
-    explanation:
-      'Not Recursively Enumerable: by Cantor diagonalization, L_d differs from every TM M_i on input w_i, so no TM can even semi-decide L_d.',
-  },
-  {
-    id: 'lang-co-halt',
-    name: 'Complement of Halting Problem',
-    notation: '¬HALT = { ⟨M, w⟩ | M does NOT halt on w }',
-    category: 'non-re',
-    tmBehaviorOnIn: 'No TM recognizes ¬HALT',
-    tmBehaviorOnOut: 'No TM recognizes ¬HALT',
-    explanation:
-      'Not Recursively Enumerable: if both HALT and ¬HALT were RE, HALT would be decidable (contradiction).',
   },
 ];

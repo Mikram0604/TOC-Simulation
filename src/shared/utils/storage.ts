@@ -99,7 +99,16 @@ export function loadProgress(): LabProgressState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefaultProgress();
-    return sanitizeProgress(JSON.parse(raw));
+    const clean = sanitizeProgress(JSON.parse(raw));
+    // Retire the removed Module 5 lab key while preserving all valid progress.
+    const retired = experimentKey('module-5', 'exp-2-programming-techniques');
+    delete clean.completedExperiments[retired];
+    delete clean.quizScores[`${retired}:pretest`];
+    delete clean.quizScores[`${retired}:posttest`];
+    clean.recentExperiments = clean.recentExperiments.filter(
+      (entry) => experimentKey(entry.moduleId, entry.experimentId) !== retired,
+    );
+    return clean;
   } catch (err) {
     console.warn('Failed to load lab progress from localStorage; resetting to defaults.', err);
     return createDefaultProgress();

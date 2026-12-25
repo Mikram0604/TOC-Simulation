@@ -10,8 +10,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { QuestionBank } from '@/components/QuestionBank';
 import { Quiz } from '@/components/Quiz';
-import type { ExperimentDefinition, ModuleDefinition } from '@/shared/types';
+import type {
+  ExperimentDefinition,
+  ModuleDefinition,
+  QuestionBankLaunchConfig,
+  SimulationLaunchRequest,
+} from '@/shared/types';
 
 interface QuizScoreSummary {
   score: number;
@@ -83,6 +89,8 @@ export function ExperimentLayout({
   const currentTab: ExperimentSectionId = visibleTabs.some((t) => t.id === activeTab)
     ? activeTab
     : 'simulation';
+  const [launchRequest, setLaunchRequest] = useState<SimulationLaunchRequest | null>(null);
+  const simSectionRef = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const Simulation = experiment.SimulationComponent;
 
@@ -91,6 +99,14 @@ export function ExperimentLayout({
       setActiveTab('simulation');
     }
   }, [activeTab, visibleTabs]);
+
+  const handleLaunchExample = (config: QuestionBankLaunchConfig) => {
+    setActiveTab('simulation');
+    setLaunchRequest({ ...config, nonce: Date.now() });
+    window.setTimeout(() => {
+      simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const currentIndex = visibleTabs.findIndex((t) => t.id === currentTab);
@@ -110,13 +126,14 @@ export function ExperimentLayout({
     if (nextIndex >= 0) {
       event.preventDefault();
       const target = visibleTabs[nextIndex];
+      setLaunchRequest(null);
       setActiveTab(target.id);
       tabRefs.current[nextIndex]?.focus();
     }
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
       {/* Header banner */}
       <div className="lab-print-hidden rounded-xl border border-border-subtle bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -183,7 +200,10 @@ export function ExperimentLayout({
                 aria-selected={active}
                 aria-controls={`exp-panel-${tab.id}`}
                 tabIndex={active ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setLaunchRequest(null);
+                  setActiveTab(tab.id);
+                }}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                   active
                     ? 'bg-accent text-accent-fg'
@@ -249,7 +269,7 @@ export function ExperimentLayout({
                       </ul>
                     )}
                     {sec.formalBlock && (
-                      <pre className="mt-2.5 overflow-x-auto rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
+                      <pre className="mt-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
                         {sec.formalBlock}
                       </pre>
                     )}
@@ -261,7 +281,7 @@ export function ExperimentLayout({
         </div>
       )}
 
-      {/* Section 2: Pretest */}
+      {/* Section 2: Pretest (kept mounted so answers and submitted score persist across tab switches) */}
       <section
         id="exp-panel-pretest"
         role="tabpanel"
@@ -279,11 +299,12 @@ export function ExperimentLayout({
 
       {/* Section 3: Central Interactive Simulation */}
       <section
+        ref={simSectionRef}
         id="exp-panel-simulation"
         role="tabpanel"
         aria-labelledby="exp-tab-simulation"
         hidden={currentTab !== 'simulation'}
-        className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5"
+        className="scroll-mt-16 rounded-xl border border-border-subtle bg-surface p-4 sm:p-5"
       >
         <div className="lab-print-hidden mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
@@ -293,7 +314,7 @@ export function ExperimentLayout({
           {hasAim && <span className="text-xs text-ink-muted">Aim: {experiment.aim}</span>}
         </div>
         <ErrorBoundary title={`Simulation failed to render for ${experiment.title}`}>
-          <Simulation onComplete={onMarkComplete} />
+          <Simulation onComplete={onMarkComplete} launchRequest={launchRequest} />
         </ErrorBoundary>
       </section>
 
@@ -336,7 +357,7 @@ export function ExperimentLayout({
         </div>
       )}
 
-      {/* Section 5: Posttest */}
+      {/* Section 5: Posttest (kept mounted so answers and submitted score persist across tab switches) */}
       <section
         id="exp-panel-posttest"
         role="tabpanel"
@@ -357,6 +378,14 @@ export function ExperimentLayout({
           }}
         />
       </section>
+
+      {/* University Question Bank (always visible as readable titles, never hidden behind another tab) */}
+      {experiment.questionBank && experiment.questionBank.length > 0 && (
+        <QuestionBank
+          groups={experiment.questionBank}
+          onLaunchExample={handleLaunchExample}
+        />
+      )}
     </div>
   );
 }

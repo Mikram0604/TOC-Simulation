@@ -21,6 +21,11 @@ export function ModulePage({ module, quizScores, isCompleted, onNavigate }: Modu
   const completedInModule = module.experiments.filter((exp) =>
     isCompleted(module.id, exp.id),
   ).length;
+  const pageTitle = module.status === 'placeholder' ? `Module ${module.number}` : module.title;
+  const pageDescription =
+    module.status === 'placeholder'
+      ? `Syllabus topics and interactive experiments for Module ${module.number} are coming soon.`
+      : module.description;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -57,8 +62,8 @@ export function ModulePage({ module, quizScores, isCompleted, onNavigate }: Modu
           </div>
         </div>
 
-        <h1 className="mt-2 text-2xl font-bold text-ink">{module.title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{module.description}</p>
+        <h1 className="mt-2 text-2xl font-bold text-ink">{pageTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{pageDescription}</p>
 
         {module.textbookSections && module.textbookSections.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4 text-xs">
@@ -96,21 +101,11 @@ export function ModulePage({ module, quizScores, isCompleted, onNavigate }: Modu
             <Lock className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-3 text-lg font-semibold text-ink">
-            Module {module.number} Placeholder Page
+            Module {module.number} Coming Soon
           </h2>
           <p className="mx-auto mt-2 max-w-lg text-sm text-ink-secondary">
-            This module slot is reserved for{' '}
-            <strong>{module.owner ?? `Module ${module.number} Owner`}</strong>. No syllabus topics or
-            experiments have been fabricated here. To integrate this module, implement experiments
-            inside{' '}
-            <code className="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-ink">
-              src/modules/{module.id}/index.ts
-            </code>{' '}
-            following{' '}
-            <code className="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-ink">
-              MODULE_CONTRACT.md
-            </code>
-            .
+            Interactive experiments and study materials for Module {module.number} have not been
+            published yet. Please check back later.
           </p>
         </div>
       ) : module.experiments.length === 0 ? (
@@ -126,7 +121,7 @@ export function ModulePage({ module, quizScores, isCompleted, onNavigate }: Modu
           <h2 className="text-base font-semibold text-ink">
             Interactive Laboratory Experiments ({module.experiments.length})
           </h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {module.experiments.map((exp) => {
               const done = isCompleted(module.id, exp.id);
               const pretest = quizScores[`${module.id}:${exp.id}:pretest`];
@@ -137,7 +132,7 @@ export function ModulePage({ module, quizScores, isCompleted, onNavigate }: Modu
                   className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-accent">
                         Experiment {exp.number}
                       </span>

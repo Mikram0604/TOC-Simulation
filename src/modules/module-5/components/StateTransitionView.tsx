@@ -6,281 +6,196 @@ interface StateTransitionViewProps {
   appliedTransition: TMTransition | null;
 }
 
+type Point = [number, number];
+interface GraphLayout {
+  size: Point;
+  nodes: Record<string, Point>;
+  // Edge keys determine geometry only. All rules and labels come from the engine.
+  labels: Record<string, Point>;
+  curves?: Record<string, Point[]>;
+  loops: Record<string, 'up' | 'down' | 'left' | 'right'>;
+}
+
+const pairs: GraphLayout = {
+  size: [320, 276],
+  nodes: { q0: [44, 111], q1: [150, 58], q2: [260, 111], q3: [44, 215], qf: [192, 215] },
+  labels: {
+    'q0-q1': [80, 62], 'q1-q1': [198, 26], 'q1-q2': [224, 62],
+    'q2-q2': [288, 44], 'q2-q0': [152, 128], 'q0-q3': [76, 165],
+    'q3-q3': [99, 246], 'q3-qf': [118, 202],
+  },
+  loops: { q1: 'up', q2: 'up', q3: 'down' },
+};
+
+const triples: GraphLayout = {
+  size: [320, 316],
+  nodes: { q0: [44, 111], q1: [150, 58], q2: [260, 111], q3: [164, 187], q4: [44, 256], qf: [185, 256] },
+  labels: {
+    ...pairs.labels, 'q2-q3': [229, 162], 'q3-q3': [249, 202],
+    'q3-q0': [120, 134], 'q0-q4': [23, 194], 'q4-q4': [100, 287],
+    'q4-qf': [107, 241], 'q0-qf': [141, 206],
+  },
+  curves: { 'q0-qf': [[92, 224]] },
+  loops: { q1: 'up', q2: 'up', q3: 'right', q4: 'down' },
+};
+
+const palindrome: GraphLayout = {
+  size: [320, 355],
+  nodes: {
+    q0: [34, 154], q1: [100, 59], q2: [100, 249], q3: [220, 59],
+    q4: [220, 249], q5: [282, 154], qf: [150, 154],
+  },
+  labels: {
+    'q0-q1': [40, 92], 'q0-q2': [98, 194], 'q0-qf': [92, 140],
+    'q1-q1': [151, 19], 'q2-q2': [151, 295],
+    'q1-q3': [160, 46], 'q2-q4': [160, 265],
+    'q3-qf': [155, 99], 'q4-qf': [155, 210],
+    'q3-q5': [277, 89], 'q4-q5': [219, 194],
+    'q5-q5': [206, 154], 'q5-q0': [160, 340],
+  },
+  curves: { 'q5-q0': [[313, 378], [4, 378]] },
+  loops: { q1: 'up', q2: 'down', q5: 'left' },
+};
+
+const substring: GraphLayout = {
+  size: [320, 216],
+  nodes: { q0: [44, 97], q1: [161, 97], q2: [161, 182], qf: [289, 182] },
+  labels: {
+    'q0-q0': [44, 24], 'q0-q1': [104, 53], 'q1-q0': [103, 141],
+    'q1-q2': [192, 140], 'q2-q2': [75, 182], 'q2-qf': [226, 168],
+  },
+  curves: { 'q0-q1': [[103, 42]], 'q1-q0': [[103, 152]] },
+  loops: { q0: 'up', q2: 'left' },
+};
+
+function edgePath(layout: GraphLayout, from: string, to: string): string {
+  const [x, y] = layout.nodes[from];
+  const [endX, endY] = layout.nodes[to];
+  if (from === to) {
+    const vectors: Record<string, Point> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const [dx, dy] = vectors[layout.loops[from]];
+    const point = (along: number, across: number) =>
+      `${x + dx * along - dy * across} ${y + dy * along + dx * across}`;
+    return `M ${point(14, -10)} C ${point(55, -35)} ${point(55, 35)} ${point(15, 10)}`;
+  }
+
+  const controls = layout.curves?.[`${from}-${to}`] ?? [];
+  const offset = (cx: number, cy: number, [ax, ay]: Point, distance: number) => {
+    const angle = Math.atan2(ay - cy, ax - cx);
+    return `${cx + distance * Math.cos(angle)} ${cy + distance * Math.sin(angle)}`;
+  };
+  const start = offset(x, y, controls[0] ?? [endX, endY], 17);
+  const end = offset(endX, endY, controls.at(-1) ?? [x, y], 19);
+  return `M ${start} ${['L', 'Q', 'C'][controls.length]} ${controls.flat().join(' ')} ${end}`;
+}
+
 export function StateTransitionView({
   machine,
   currentState,
   appliedTransition,
 }: StateTransitionViewProps) {
-  const states = machine.states;
-  const acceptSet = new Set(machine.acceptStates);
-
-  // Generous viewBox and adaptive spacing for larger state counts
-  const extraStates = Math.max(0, states.length - 6);
-  const width = 560 + extraStates * 36;
-  const height = 280 + extraStates * 24;
-  const cx = width / 2;
-  const cy = height / 2;
-  const rx = Math.min(width / 2 - 78, 185 + extraStates * 18);
-  const ry = Math.min(height / 2 - 54, 84 + extraStates * 12);
-
-  const positions = new Map<string, { x: number; y: number }>();
-  states.forEach((st, idx) => {
-    const angle = Math.PI + (idx / Math.max(1, states.length)) * 2 * Math.PI;
-    positions.set(st, {
-      x: cx + rx * Math.cos(angle),
-      y: cy + ry * Math.sin(angle),
-    });
-  });
-
-  // Group transitions by (from -> to) edge so labels stack cleanly on separate lines
-  const edgeMap = new Map<
-    string,
-    { from: string; to: string; labels: string[]; isActive: boolean }
-  >();
-  for (const t of machine.transitions) {
-    const key = `${t.fromState}->${t.nextState}`;
-    const isThisActive =
-      appliedTransition !== null &&
-      appliedTransition.fromState === t.fromState &&
-      appliedTransition.readSymbol === t.readSymbol &&
-      appliedTransition.nextState === t.nextState;
-
-    const existing = edgeMap.get(key);
-    const label = `${t.readSymbol}/${t.writeSymbol},${t.move}`;
-    if (existing) {
-      existing.labels.push(label);
-      if (isThisActive) existing.isActive = true;
-    } else {
-      edgeMap.set(key, {
-        from: t.fromState,
-        to: t.nextState,
-        labels: [label],
-        isActive: isThisActive,
-      });
-    }
+  const layout = machine.id === 'tm-palindrome' ? palindrome
+    : machine.id === 'tm-contains-001' ? substring
+    : machine.states.includes('q4') ? triples : pairs;
+  const [width, height] = layout.size;
+  const [startX, startY] = layout.nodes[machine.startState];
+  const edges = new Map<string, TMTransition[]>();
+  for (const rule of machine.transitions) {
+    const key = `${rule.fromState}-${rule.nextState}`;
+    const group = edges.get(key) ?? [];
+    group.push(rule);
+    edges.set(key, group);
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {/* State Diagram */}
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
       <div className="min-w-0 rounded-lg border border-border-subtle bg-canvas p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
             State Diagram
           </h4>
-          <span className="text-[11px] text-ink-muted">Double ring = Accepting state</span>
+          <span className="text-[11px] text-ink-muted">Read/write,move · Double ring = accept</span>
         </div>
-        <div className="overflow-x-auto pb-1">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            style={{ maxWidth: `${width}px` }}
-            className="mx-auto h-auto w-full"
-            role="img"
-            aria-label="Turing machine state transition diagram"
-          >
-            <defs>
-              <marker
-                id="tm-arrow"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="5"
-                markerHeight="5"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" className="text-ink-muted" />
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          preserveAspectRatio="xMidYMid meet"
+          className="block h-auto w-full max-h-[420px] font-mono"
+          role="img"
+          aria-label={`State diagram for ${machine.languageLabel}. Current state ${currentState}. Rules listed in the transition table.`}
+        >
+          <defs>
+            {['normal', 'active'].map((variant) => (
+              <marker key={variant} id={`tm-${variant}`} viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" className={variant === 'active' ? 'fill-accent' : 'fill-ink-muted'} />
               </marker>
-              <marker
-                id="tm-arrow-active"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" className="text-accent" />
-              </marker>
-            </defs>
-
-            {/* Edges */}
-            {Array.from(edgeMap.values()).map((edge) => {
-              const p1 = positions.get(edge.from);
-              const p2 = positions.get(edge.to);
-              if (!p1 || !p2) return null;
-
-              const lines =
-                edge.labels.length > 3
-                  ? [...edge.labels.slice(0, 2), `+${edge.labels.length - 2} more`]
-                  : edge.labels;
-
-              if (edge.from === edge.to) {
-                // Self-loop positioned outward from center with stacked lines outside the loop
-                const dx = p1.x - cx;
-                const dy = p1.y - cy;
-                const norm = Math.hypot(dx, dy) || 1;
-                const ux = dx / norm;
-                const uy = dy / norm;
-
-                const loopCx = p1.x + ux * 24;
-                const loopCy = p1.y + uy * 24;
-                const labelX = p1.x + ux * 52;
-                const labelBaseY =
-                  p1.y + uy * 48 - ((lines.length - 1) * 12) / 2;
-
-                return (
-                  <g key={`${edge.from}->${edge.to}`}>
-                    {edge.labels.length > 3 && <title>{edge.labels.join(', ')}</title>}
-                    <circle
-                      cx={loopCx}
-                      cy={loopCy}
-                      r={14}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={edge.isActive ? 2.2 : 1.3}
-                      className={edge.isActive ? 'text-accent' : 'text-border-strong'}
-                    />
-                    <text
-                      x={labelX}
-                      y={labelBaseY}
-                      textAnchor="middle"
-                      className={`fill-current font-mono text-[11px] ${
-                        edge.isActive ? 'text-accent font-bold' : 'text-ink-secondary'
-                      }`}
-                    >
-                      {lines.map((line, i) => (
-                        <tspan key={i} x={labelX} dy={i === 0 ? 0 : 12}>
-                          {line}
-                        </tspan>
-                      ))}
-                    </text>
-                  </g>
-                );
-              }
-
-              const dx = p2.x - p1.x;
-              const dy = p2.y - p1.y;
-              const dist = Math.hypot(dx, dy) || 1;
-              const ux = dx / dist;
-              const uy = dy / dist;
-              const r = 20;
-
-              const sx = p1.x + ux * r;
-              const sy = p1.y + uy * r;
-              const ex = p2.x - ux * (r + 3);
-              const ey = p2.y - uy * (r + 3);
-
-              // Slight curve offset so bidirectional edges don't overlap
-              const curveOffset = 18;
-              const mx = (sx + ex) / 2 - uy * curveOffset;
-              const my = (sy + ey) / 2 + ux * curveOffset;
-              const labelBaseY = my - 5 - (lines.length - 1) * 11;
-
-              return (
-                <g key={`${edge.from}->${edge.to}`}>
-                  {edge.labels.length > 3 && <title>{edge.labels.join(', ')}</title>}
-                  <path
-                    d={`M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={edge.isActive ? 2.4 : 1.3}
-                    markerEnd={edge.isActive ? 'url(#tm-arrow-active)' : 'url(#tm-arrow)'}
-                    className={edge.isActive ? 'text-accent' : 'text-border-strong'}
-                  />
-                  <text
-                    x={mx}
-                    y={labelBaseY}
-                    textAnchor="middle"
-                    className={`fill-current font-mono text-[11px] ${
-                      edge.isActive ? 'text-accent font-bold' : 'text-ink-secondary'
-                    }`}
-                  >
-                    {lines.map((line, i) => (
-                      <tspan key={i} x={mx} dy={i === 0 ? 0 : 12}>
-                        {line}
-                      </tspan>
-                    ))}
+            ))}
+          </defs>
+          <path d={`M 2 ${startY} H ${startX - 19}`} className="stroke-ink-secondary" strokeWidth="1.5" markerEnd="url(#tm-normal)" />
+          {Array.from(edges, ([key, rules]) => {
+            const active = rules.some(rule => rule === appliedTransition);
+            const [x, y] = layout.labels[key];
+            return (
+              <g key={key}>
+                <path
+                  d={edgePath(layout, rules[0].fromState, rules[0].nextState)}
+                  fill="none"
+                  className={active ? 'stroke-accent' : 'stroke-ink-muted'}
+                  strokeWidth={active ? 2 : 1.3}
+                  markerEnd={active ? 'url(#tm-active)' : 'url(#tm-normal)'}
+                />
+                {rules.map((rule, i) => (
+                  <text key={rule.readSymbol} x={x} y={y + (i - (rules.length - 1) / 2) * 14}
+                    textAnchor="middle" dominantBaseline="central" fontSize="12"
+                    className={rule === appliedTransition ? 'fill-accent font-bold' : 'fill-ink-secondary'}>
+                    {`${rule.readSymbol}/${rule.writeSymbol},${rule.move}`}
                   </text>
-                </g>
-              );
-            })}
-
-            {/* State nodes */}
-            {states.map((st) => {
-              const pos = positions.get(st);
-              if (!pos) return null;
-              const isCurrent = st === currentState;
-              const isAccept = acceptSet.has(st);
-              const isStart = st === machine.startState;
-
-              return (
-                <g key={st}>
-                  {isStart && (
-                    <line
-                      x1={pos.x - 36}
-                      y1={pos.y}
-                      x2={pos.x - 22}
-                      y2={pos.y}
-                      stroke="currentColor"
-                      strokeWidth={1.6}
-                      markerEnd="url(#tm-arrow)"
-                      className="text-ink-secondary"
-                    />
-                  )}
-                  <circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={19}
-                    className={`transition-colors ${
-                      isCurrent
-                        ? 'fill-accent-soft stroke-accent'
-                        : isAccept
-                          ? 'fill-accept-soft stroke-accept'
-                          : 'fill-surface stroke-border-strong'
-                    }`}
-                    strokeWidth={isCurrent ? 2.5 : 1.5}
-                  />
-                  {isAccept && (
-                    <circle
-                      cx={pos.x}
-                      cy={pos.y}
-                      r={15}
-                      fill="none"
-                      className={isCurrent ? 'stroke-accent' : 'stroke-accept'}
-                      strokeWidth={1.2}
-                    />
-                  )}
-                  <text
-                    x={pos.x}
-                    y={pos.y + 4}
-                    textAnchor="middle"
-                    className={`fill-current font-mono text-xs font-semibold ${
-                      isCurrent ? 'text-accent' : 'text-ink'
-                    }`}
-                  >
-                    {st}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+                ))}
+              </g>
+            );
+          })}
+          {machine.states.map((state) => {
+            const [x, y] = layout.nodes[state];
+            const current = state === currentState;
+            const accept = machine.acceptStates.includes(state);
+            return (
+              <g key={state} transform={`translate(${x} ${y})`}>
+                <circle r="17" strokeWidth={current ? 2.3 : 1.5}
+                  className={current ? 'fill-accent-soft stroke-accent' : accept
+                    ? 'fill-accept-soft stroke-accept' : 'fill-surface stroke-border-strong'} />
+                {accept && <circle r="13.5" fill="none" className={current ? 'stroke-accent' : 'stroke-accept'} />}
+                <text textAnchor="middle" dominantBaseline="central" fontSize="13"
+                  className={current ? 'fill-accent font-bold' : 'fill-ink font-semibold'}>{state}</text>
+              </g>
+            );
+          })}
+        </svg>
       </div>
 
-      {/* Transition Table */}
+      {/* Compact Transition Function Table (~38% width on desktop) */}
       <div className="min-w-0 rounded-lg border border-border-subtle bg-canvas p-3">
         <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Transition Function δ(q, X)
         </h4>
-        <div className="max-h-64 overflow-y-auto rounded border border-border-subtle bg-surface">
-          <table className="w-full border-collapse text-left font-mono text-xs">
-            <thead className="sticky top-0 bg-elevated text-ink-secondary">
+        <div className="max-h-80 overflow-y-auto rounded border border-border-subtle bg-surface">
+          <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
+            <thead className="sticky top-0 bg-elevated text-[11px] text-ink-secondary">
               <tr>
-                <th className="border-b border-border-subtle px-2.5 py-1.5">State</th>
-                <th className="border-b border-border-subtle px-2.5 py-1.5">Read</th>
-                <th className="border-b border-border-subtle px-2.5 py-1.5">Next</th>
-                <th className="border-b border-border-subtle px-2.5 py-1.5">Write</th>
-                <th className="border-b border-border-subtle px-2.5 py-1.5">Move</th>
+                <th className="w-[22%] whitespace-nowrap border-b border-border-subtle px-1 py-1.5">
+                  State
+                </th>
+                <th className="w-[18%] whitespace-nowrap border-b border-border-subtle px-1 py-1.5">
+                  Read
+                </th>
+                <th className="w-[22%] whitespace-nowrap border-b border-border-subtle px-1 py-1.5">
+                  Next
+                </th>
+                <th className="w-[20%] whitespace-nowrap border-b border-border-subtle px-1 py-1.5">
+                  Write
+                </th>
+                <th className="w-[18%] whitespace-nowrap border-b border-border-subtle px-1 py-1.5">
+                  Move
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -300,11 +215,21 @@ export function StateTransitionView({
                           : 'text-ink-secondary'
                     }
                   >
-                    <td className="border-b border-border-subtle/60 px-2.5 py-1">{t.fromState}</td>
-                    <td className="border-b border-border-subtle/60 px-2.5 py-1">{t.readSymbol}</td>
-                    <td className="border-b border-border-subtle/60 px-2.5 py-1">{t.nextState}</td>
-                    <td className="border-b border-border-subtle/60 px-2.5 py-1">{t.writeSymbol}</td>
-                    <td className="border-b border-border-subtle/60 px-2.5 py-1">{t.move}</td>
+                    <td className="whitespace-nowrap border-b border-border-subtle/60 px-1 py-1">
+                      {t.fromState}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border-subtle/60 px-1 py-1">
+                      {t.readSymbol}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border-subtle/60 px-1 py-1">
+                      {t.nextState}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border-subtle/60 px-1 py-1">
+                      {t.writeSymbol}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border-subtle/60 px-1 py-1">
+                      {t.move}
+                    </td>
                   </tr>
                 );
               })}

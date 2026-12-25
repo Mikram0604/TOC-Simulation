@@ -19,7 +19,9 @@ export function useStepPlayer({
 
   const maxIndex = Math.max(0, totalSteps - 1);
   const onReachEndRef = useRef(onReachEnd);
-  onReachEndRef.current = onReachEnd;
+  useEffect(() => {
+    onReachEndRef.current = onReachEnd;
+  }, [onReachEnd]);
 
   // Track previous step/max to fire onReachEnd only on genuine user/playback arrival at maxIndex.
   const prevStepRef = useRef(stepIndex);

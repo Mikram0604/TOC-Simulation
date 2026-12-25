@@ -71,10 +71,9 @@ export function Dashboard({
               Theory of Computation — Virtual Lab
             </h1>
             <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-              An interactive simulation laboratory for Theory of Computation inspired by the IIIT
-              Hyderabad Automata &amp; Formal Languages Virtual Lab. Step through formal machine
-              executions, inspect tape and state transitions, test custom inputs, and verify
-              results against textbook definitions.
+              An interactive simulation laboratory for Theory of Computation. Step through formal
+              machine executions, inspect tape and state transitions, test custom inputs, and
+              verify results against textbook definitions.
             </p>
           </div>
 
@@ -146,7 +145,7 @@ export function Dashboard({
             <History className="h-4 w-4 text-accent" />
             <h2 className="text-sm font-semibold text-ink">Recently Accessed Experiments</h2>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {recentExperiments.map((entry) => (
               <button
                 key={`${entry.moduleId}:${entry.experimentId}`}
@@ -162,7 +161,7 @@ export function Dashboard({
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-medium text-ink-muted">{entry.moduleTitle}</div>
-                  <div className="truncate text-xs font-semibold text-ink">{entry.title}</div>
+                  <div className="text-xs font-semibold text-ink">{entry.title}</div>
                 </div>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />
               </button>
@@ -178,15 +177,19 @@ export function Dashboard({
             <Layers className="h-4 w-4 text-accent" />
             <h2 className="text-base font-semibold text-ink">Course Syllabus Modules</h2>
           </div>
-          <span className="text-xs text-ink-muted">5 Integrated Module Slots</span>
+          <span className="text-xs text-ink-muted">5 Syllabus Modules</span>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {modules.map((mod) => {
             const modCompleted = mod.experiments.filter((exp) =>
               isCompleted(mod.id, exp.id),
             ).length;
             const isReady = mod.status === 'implemented';
+            const cardTitle = isReady ? mod.title : `Module ${mod.number}`;
+            const cardDescription = isReady
+              ? mod.description
+              : `Syllabus topics and interactive experiments for Module ${mod.number} are coming soon.`;
 
             return (
               <article
@@ -215,15 +218,15 @@ export function Dashboard({
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
                           <Lock className="h-3 w-3" />
-                          Placeholder
+                          Coming Soon
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <h3 className="mt-2 text-lg font-bold text-ink">{mod.title}</h3>
+                  <h3 className="mt-2 text-lg font-bold text-ink">{cardTitle}</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                    {mod.description}
+                    {cardDescription}
                   </p>
 
                   {mod.textbookSections && mod.textbookSections.length > 0 && (
@@ -267,7 +270,7 @@ export function Dashboard({
                               ) : (
                                 <FlaskConical className="h-3.5 w-3.5 shrink-0 text-accent" />
                               )}
-                              <span className="truncate">
+                              <span>
                                 Exp {exp.number}: {exp.title}
                               </span>
                             </span>
@@ -292,7 +295,7 @@ export function Dashboard({
                         : 'border border-border-strong bg-canvas text-ink-secondary hover:bg-elevated'
                     }`}
                   >
-                    <span>{isReady ? 'Open Module' : 'View Integration Slot'}</span>
+                    <span>{isReady ? 'Open Module' : 'View Module'}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>

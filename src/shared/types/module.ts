@@ -19,8 +19,43 @@ export interface TheorySection {
   formalBlock?: string;
 }
 
+export interface QuestionBankLaunchConfig {
+  mode?: string;
+  presetId?: string;
+  input?: string;
+  sequence?: number[];
+  autoPlay?: boolean;
+}
+
+export interface SimulationLaunchRequest extends QuestionBankLaunchConfig {
+  nonce: number;
+}
+
+export interface QuestionBankItem {
+  id: string;
+  questionNumber: string;
+  title: string;
+  marks?: string;
+  examSessions?: string[];
+  questionStatement: string;
+  solutionSteps: string[];
+  formalSolution?: string;
+  diagramOrTable?: string;
+  finalAnswer: string;
+  isPlaceholder?: boolean;
+  launchConfig?: QuestionBankLaunchConfig;
+}
+
+export interface QuestionBankGroup {
+  id: string;
+  heading: string;
+  description?: string;
+  questions: QuestionBankItem[];
+}
+
 export interface SimulationComponentProps {
   onComplete?: () => void;
+  launchRequest?: SimulationLaunchRequest | null;
 }
 
 export interface ExperimentDefinition {
@@ -37,6 +72,7 @@ export interface ExperimentDefinition {
   observations?: string[];
   pretest: QuizQuestion[];
   posttest: QuizQuestion[];
+  questionBank?: QuestionBankGroup[];
   SimulationComponent: ComponentType<SimulationComponentProps>;
 }
 
