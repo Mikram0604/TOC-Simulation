@@ -26,16 +26,17 @@ export function Navbar({
   totalExperimentsCount,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-surface/95 backdrop-blur">
+    <header className="lab-print-hidden sticky top-0 z-30 h-14 border-b border-border-subtle bg-surface/95 backdrop-blur">
       <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           {/* Mobile drawer toggle */}
           <button
             type="button"
             onClick={onToggleSidebar}
+            aria-expanded={isMobileOpen}
+            aria-controls="mobile-lab-sidebar"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
             aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={isMobileOpen}
             title={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
             <Menu className="h-4 w-4" />
@@ -71,59 +72,74 @@ export function Navbar({
           </button>
 
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-xs text-ink-muted md:flex">
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-            <button
-              type="button"
-              onClick={() => onNavigate({ kind: 'dashboard' })}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-elevated hover:text-ink"
-            >
-              <Home className="h-3 w-3" />
-              Dashboard
-            </button>
+          <nav aria-label="Breadcrumb" className="hidden min-w-0 md:block">
+            <ol className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+              <li className="flex items-center gap-1.5">
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {activeModule ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ kind: 'dashboard' })}
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-elevated hover:text-ink"
+                  >
+                    <Home className="h-3 w-3" aria-hidden="true" />
+                    Dashboard
+                  </button>
+                ) : (
+                  <span
+                    aria-current="page"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-ink"
+                  >
+                    <Home className="h-3 w-3" aria-hidden="true" />
+                    Dashboard
+                  </span>
+                )}
+              </li>
 
-            {activeModule && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ kind: 'module', moduleId: activeModule.id })}
-                  className="truncate rounded px-1.5 py-0.5 hover:bg-elevated hover:text-ink"
-                >
-                  Module {activeModule.number}
-                </button>
-              </>
-            )}
+              {activeModule && (
+                <li className="flex min-w-0 items-center gap-1.5">
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {activeExperiment ? (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ kind: 'module', moduleId: activeModule.id })}
+                      className="truncate rounded px-1.5 py-0.5 hover:bg-elevated hover:text-ink"
+                    >
+                      Module {activeModule.number}
+                    </button>
+                  ) : (
+                    <span
+                      aria-current="page"
+                      className="truncate rounded px-1.5 py-0.5 font-medium text-ink"
+                    >
+                      Module {activeModule.number}
+                    </span>
+                  )}
+                </li>
+              )}
 
-            {activeExperiment && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate font-medium text-ink">
-                  Exp {activeExperiment.number}: {activeExperiment.title}
-                </span>
-              </>
-            )}
+              {activeExperiment && (
+                <li className="flex min-w-0 items-center gap-1.5">
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span aria-current="page" className="truncate font-medium text-ink">
+                    Exp {activeExperiment.number}: {activeExperiment.title}
+                  </span>
+                </li>
+              )}
+            </ol>
           </nav>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary sm:flex">
-            <BookOpen className="h-3.5 w-3.5 text-accent" />
+          <div className="flex items-center gap-1.5 rounded-md border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary">
+            <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>
-              Progress:{' '}
+              <span className="hidden sm:inline">Progress: </span>
               <strong className="font-semibold text-ink">
                 {completedCount}/{totalExperimentsCount}
               </strong>
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate({ kind: 'dashboard' })}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-elevated hover:text-ink"
-          >
-            <Home className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Home</span>
-          </button>
         </div>
       </div>
     </header>

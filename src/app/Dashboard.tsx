@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -7,7 +8,9 @@ import {
   History,
   Layers,
   Lock,
+  RotateCcw,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { LabRoute } from '@/app/router';
 import type { ModuleDefinition, ModuleId, RecentExperimentEntry } from '@/shared/types';
 
@@ -16,7 +19,10 @@ interface DashboardProps {
   recentExperiments: RecentExperimentEntry[];
   completedCount: number;
   totalExperimentsCount: number;
+  hasProgressData: boolean;
+  storageError: string | null;
   isCompleted: (moduleId: ModuleId, experimentId: string) => boolean;
+  onResetProgress: () => void;
   onNavigate: (route: LabRoute) => void;
 }
 
@@ -25,20 +31,40 @@ export function Dashboard({
   recentExperiments,
   completedCount,
   totalExperimentsCount,
+  hasProgressData,
+  storageError,
   isCompleted,
+  onResetProgress,
   onNavigate,
 }: DashboardProps) {
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
   const progressPercent =
-    totalExperimentsCount > 0 ? Math.round((completedCount / totalExperimentsCount) * 100) : 0;
+    totalExperimentsCount > 0
+      ? Math.min(100, Math.max(0, Math.round((completedCount / totalExperimentsCount) * 100)))
+      : 0;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      {storageError && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-xs text-warn"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            Progress could not be saved in browser storage ({storageError}). Changes will remain
+            available only for this session.
+          </span>
+        </div>
+      )}
+
       {/* Hero / Introduction */}
       <section className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-7">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="max-w-3xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent">
-              <FlaskConical className="h-3.5 w-3.5" />
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
               Interactive Virtual Laboratory
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -57,7 +83,14 @@ export function Dashboard({
               <span>Lab Completion</span>
               <span className="font-mono text-ink">{progressPercent}%</span>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              role="progressbar"
+              aria-label="Overall lab completion"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
               <div
                 className="h-full rounded-full bg-accent transition-all"
                 style={{ width: `${progressPercent}%` }}
@@ -66,6 +99,41 @@ export function Dashboard({
             <p className="mt-2 text-xs text-ink-muted">
               {completedCount} of {totalExperimentsCount} available experiments completed
             </p>
+            {hasProgressData && (
+              <div className="mt-3 border-t border-border-subtle pt-2.5">
+                {!confirmingReset ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-reject"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Reset progress
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="text-ink-secondary">Clear saved data?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetProgress();
+                        setConfirmingReset(false);
+                      }}
+                      className="rounded bg-reject px-2 py-0.5 font-semibold text-accent-fg hover:opacity-90"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingReset(false)}
+                      className="rounded border border-border-strong bg-surface px-2 py-0.5 font-medium text-ink-secondary hover:bg-elevated"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -127,9 +195,7 @@ export function Dashboard({
               <article
                 key={mod.id}
                 className={`flex flex-col justify-between rounded-xl border bg-surface p-5 transition-colors ${
-                  isReady
-                    ? 'border-border-strong'
-                    : 'border-border-subtle opacity-90'
+                  isReady ? 'border-border-strong' : 'border-border-subtle'
                 }`}
               >
                 <div>
@@ -138,7 +204,7 @@ export function Dashboard({
                       Module {mod.number}
                     </span>
                     <div className="flex items-center gap-2">
-                      {mod.syllabusHours && (
+                      {mod.syllabusHours !== undefined && mod.syllabusHours > 0 && (
                         <span className="inline-flex items-center gap-1 rounded bg-elevated px-2 py-0.5 text-[11px] text-ink-secondary">
                           <Clock className="h-3 w-3" />
                           {mod.syllabusHours} Hours

@@ -19,33 +19,46 @@ export function useStepPlayer({
 
   const maxIndex = Math.max(0, totalSteps - 1);
   const onReachEndRef = useRef(onReachEnd);
-
   useEffect(() => {
     onReachEndRef.current = onReachEnd;
   }, [onReachEnd]);
 
-  // Clamp stepIndex when totalSteps changes
+  // Track previous step/max to fire onReachEnd only on genuine user/playback arrival at maxIndex.
+  const prevStepRef = useRef(stepIndex);
+  const prevMaxRef = useRef(maxIndex);
+
+  // Clamp stepIndex when totalSteps shrinks, and pause if there are no steps left to advance.
   useEffect(() => {
-    setStepIndex((prev) => Math.min(prev, maxIndex));
+    setStepIndex((prev) => (prev > maxIndex ? maxIndex : prev));
+    if (maxIndex === 0) {
+      setIsPlaying(false);
+    }
   }, [maxIndex]);
+
+  // Fire onReachEnd outside state updaters (safe under React 19 Strict Mode).
+  useEffect(() => {
+    const prevStep = prevStepRef.current;
+    const prevMax = prevMaxRef.current;
+    prevStepRef.current = stepIndex;
+    prevMaxRef.current = maxIndex;
+
+    const maxShrank = maxIndex < prevMax;
+    if (maxIndex > 0 && !maxShrank && prevStep < maxIndex && stepIndex === maxIndex) {
+      setIsPlaying(false);
+      onReachEndRef.current?.();
+    }
+  }, [stepIndex, maxIndex]);
 
   useEffect(() => {
     if (!isPlaying) return;
     if (stepIndex >= maxIndex) {
       setIsPlaying(false);
-      onReachEndRef.current?.();
       return;
     }
 
     const delay = Math.max(80, Math.round(baseIntervalMs / speed));
     const timer = window.setTimeout(() => {
-      if (stepIndex + 1 >= maxIndex) {
-        setStepIndex(maxIndex);
-        setIsPlaying(false);
-        onReachEndRef.current?.();
-      } else {
-        setStepIndex((prev) => Math.min(prev + 1, maxIndex));
-      }
+      setStepIndex((prev) => Math.min(prev + 1, maxIndex));
     }, delay);
 
     return () => window.clearTimeout(timer);
@@ -60,21 +73,18 @@ export function useStepPlayer({
   const pause = useCallback(() => setIsPlaying(false), []);
 
   const togglePlay = useCallback(() => {
-    if (isPlaying) {
-      pause();
-    } else {
-      play();
-    }
-  }, [isPlaying, pause, play]);
+    if (maxIndex === 0) return;
+    setIsPlaying((playing) => {
+      if (playing) return false;
+      setStepIndex((prev) => (prev >= maxIndex ? 0 : prev));
+      return true;
+    });
+  }, [maxIndex]);
 
   const next = useCallback(() => {
     setIsPlaying(false);
-    const target = Math.min(stepIndex + 1, maxIndex);
-    setStepIndex(target);
-    if (target >= maxIndex && stepIndex < maxIndex) {
-      onReachEndRef.current?.();
-    }
-  }, [stepIndex, maxIndex]);
+    setStepIndex((prev) => Math.min(prev + 1, maxIndex));
+  }, [maxIndex]);
 
   const prev = useCallback(() => {
     setIsPlaying(false);
@@ -91,9 +101,6 @@ export function useStepPlayer({
       setIsPlaying(false);
       const clamped = Math.max(0, Math.min(index, maxIndex));
       setStepIndex(clamped);
-      if (clamped >= maxIndex && maxIndex > 0) {
-        onReachEndRef.current?.();
-      }
     },
     [maxIndex],
   );

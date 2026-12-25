@@ -30,7 +30,9 @@ Selected topics from the Module 5 syllabus (**Hopcroft, Motwani & Ullman Section
 3. **Experiment 3 — Undecidability & Post Correspondence Problem** (`9.1`, `9.2`)
    - Interactive Halting Problem ($HM / IM$) contradiction explorer, decidable and recognizable language reference cards, and a real bounded **Post Correspondence Problem (PCP)** domino workbench with playable step-by-step walkthrough preloaded with all worked examples.
 
-Modules 1–4 currently provide clean integration placeholder pages ready for each module owner to populate.
+## Module 2 · Regular expressions and regular languages
+
+[Module 2](src/modules/module-2/README.md) includes five experiments, 81 practice and past-paper entries, and a drag-and-drop ε-NFA editor with worked VTU answers. Open the regular expression to finite automaton experiment to try the editor.
 
 ## Scripts
 

@@ -11,36 +11,57 @@
  * ============================================================================
  */
 :root {
-  /* Surfaces */
+  /* Surfaces (hex vars kept for direct CSS/SVG consumers; -rgb vars power Tailwind opacity modifiers) */
   --bg-canvas: #f8fafc;
+  --bg-canvas-rgb: 248 250 252;
   --bg-surface: #ffffff;
+  --bg-surface-rgb: 255 255 255;
   --bg-elevated: #f1f5f9;
+  --bg-elevated-rgb: 241 245 249;
   --bg-muted: #e2e8f0;
+  --bg-muted-rgb: 226 232 240;
 
   /* Text */
   --text-primary: #0f172a;
+  --text-primary-rgb: 15 23 42;
   --text-secondary: #334155;
+  --text-secondary-rgb: 51 65 85;
   --text-muted: #64748b;
+  --text-muted-rgb: 100 116 139;
 
   /* Borders */
   --border-subtle: #e2e8f0;
+  --border-subtle-rgb: 226 232 240;
   --border-strong: #cbd5e1;
+  --border-strong-rgb: 203 213 225;
 
   /* Primary Accent */
   --accent-primary: #1d4ed8;
+  --accent-primary-rgb: 29 78 216;
   --accent-primary-hover: #1e40af;
+  --accent-primary-hover-rgb: 30 64 175;
   --accent-primary-soft: #eff6ff;
+  --accent-primary-soft-rgb: 239 246 255;
   --accent-primary-fg: #ffffff;
+  --accent-primary-fg-rgb: 255 255 255;
 
   /* Semantic Simulation States */
   --status-accept: #15803d;
+  --status-accept-rgb: 21 128 61;
   --status-accept-soft: #f0fdf4;
+  --status-accept-soft-rgb: 240 253 244;
   --status-reject: #b91c1c;
+  --status-reject-rgb: 185 28 28;
   --status-reject-soft: #fef2f2;
+  --status-reject-soft-rgb: 254 242 242;
   --status-running: #0369a1;
+  --status-running-rgb: 3 105 161;
   --status-running-soft: #f0f9ff;
+  --status-running-soft-rgb: 240 249 255;
   --status-warn: #b45309;
+  --status-warn-rgb: 180 83 9;
   --status-warn-soft: #fffbeb;
+  --status-warn-soft-rgb: 255 251 235;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -65,5 +86,18 @@
   pre,
   .font-mono {
     font-family: var(--font-mono);
+  }
+}
+
+@media print {
+  .lab-print-hidden,
+  header,
+  aside {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
   }
 }

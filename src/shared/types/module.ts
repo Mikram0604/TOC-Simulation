@@ -65,11 +65,11 @@ export interface ExperimentDefinition {
   subtitle: string;
   estimatedMinutes: number;
   syllabusRefs?: string[];
-  aim: string;
-  learningObjectives: string[];
-  theory: TheorySection[];
-  procedure: string[];
-  observations: string[];
+  aim?: string;
+  learningObjectives?: string[];
+  theory?: TheorySection[];
+  procedure?: string[];
+  observations?: string[];
   pretest: QuizQuestion[];
   posttest: QuizQuestion[];
   questionBank?: QuestionBankGroup[];
@@ -101,6 +101,7 @@ export interface RecentExperimentEntry {
 }
 
 export interface LabProgressState {
+  schemaVersion?: number;
   completedExperiments: Record<string, boolean>;
   quizScores: Record<string, { score: number; total: number }>;
   recentExperiments: RecentExperimentEntry[];

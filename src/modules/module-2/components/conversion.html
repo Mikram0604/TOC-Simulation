@@ -1,0 +1,20 @@
+<section id="reverse" hidden>
+<div id="questionPopup" popover="auto">
+  <div id="questionOptions" role="listbox" aria-label="Choose a question" tabindex="-1"></div>
+  <div id="questionPreview" hidden><strong></strong><div class="mini10"></div></div>
+</div>
+<div class="head9"><div><div class="cap" id="chapter11"></div><h1 id="title11"></h1></div><div class="pick9"><label for="select9">Choose a question</label><select id="select9"></select></div></div>
+<div class="bar9"><div id="examBar12" hidden><button class="main9" id="jumpExam12">Read VTU answer ↓</button><button id="walk12">Restart walkthrough</button></div><div id="modes9"><button>Step by step</button><button>Kleene’s method</button><button>String checker</button></div><button id="last9">Show answer ↓</button></div>
+<div id="warning9" hidden><span id="note9"></span><select id="choice9" aria-label="Start arrows" hidden></select></div>
+<div id="wordbox9" hidden><form id="form9"><label for="word9">Try a string</label><input id="word9" maxlength="90" autocomplete="off" spellcheck="false" placeholder="ε, eps or epsilon"><button class="main9">Run</button><div id="trials9"></div></form><p id="alias10">For the empty string, type ε, eps or epsilon in any case, or leave the box blank.</p><p role="alert" id="error9"></p><div id="tape9" aria-label="Input symbols"></div></div>
+<select id="jump11" aria-label="Go to a calculation" hidden></select><div id="pumpControls11" hidden><label>Length p = <output id="length11out"></output><input id="length11" type="range" aria-label="Length p"></label><label>Start |x| = <output id="left11out"></output><input id="left11" type="range" aria-label="Start |x|"></label><label>Size |y| = <output id="size11out"></output><input id="size11" type="range" aria-label="Size |y|"></label><label>Copies i = <output id="power11out"></output><input id="power11" type="range" aria-label="Copies i"></label><button id="standard11"></button></div><div id="player9">
+<div class="stage9">
+<div class="visual9"><div class="meta9"><button id="view9" type="button">Original FA</button><span id="key9">◎ &nbsp; Final state</span></div><div id="drawing9"></div><div id="legend9"></div><div id="matrix9"></div></div>
+<div class="explain9" aria-live="polite" aria-atomic="true"><div class="cap" id="phase9"></div><h2 id="title9"></h2><p id="desc9"></p><div id="details11"></div><div id="arrows10"></div><div id="pieces9"></div><div id="result9" hidden><span id="subtitle9"></span><strong id="math9"></strong></div><div id="explainMore12" class="plain12"></div><div id="verdict9"></div><button id="try9" hidden class="main9">Try a string →</button></div></div>
+<div class="progress9"><span id="count9"></span></div><div class="controls9"><slot name="proof"></slot></div>
+</div>
+<details id="cutsBox12" hidden></details><article id="exam12" hidden></article><div id="rule9"><div><strong>ab</strong>Read a, then b.</div><div><strong>a + b</strong>Choose a or b.</div><div><strong>b*</strong>Read any number of b’s, even zero.</div><div><strong>ε</strong>Move without reading.</div></div>
+<details id="work9"><summary>See the full calculation</summary><div id="lines9"></div></details>
+<details id="raw9"><summary>Original transition table</summary><div id="table9"></div></details>
+<div class="bottom9"><div><small id="label9">Original question</small><div id="source9"></div></div><button id="other9">Next question →</button></div>
+</section>
