@@ -1,4 +1,5 @@
 import { ArrowDown } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 interface TapeViewProps {
   label?: string;
@@ -19,8 +20,21 @@ export function TapeView({
   twoTrackMode = false,
   boundedMarkers = false,
 }: TapeViewProps) {
+  const headRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = headRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [headIndex, tape.length]);
+
   return (
-    <div className="rounded-lg border border-border-subtle bg-canvas p-3">
+    <div
+      className="rounded-lg border border-border-subtle bg-canvas p-3"
+      role="region"
+      aria-label={`${label}, head at cell ${headIndex}, state ${currentState}`}
+    >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
           {label}
@@ -42,7 +56,7 @@ export function TapeView({
             const track2 = twoTrackMode && cell.length === 2 ? cell[1] : isBlank ? ' ' : '·';
 
             return (
-              <div key={idx} className="flex flex-col items-center">
+              <div key={idx} ref={isHead ? headRef : null} className="flex flex-col items-center">
                 {/* Head indicator */}
                 <div className="mb-1 flex h-6 items-center justify-center">
                   {isHead ? (

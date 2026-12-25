@@ -91,7 +91,7 @@ export function runTuringMachine(
 
   const transitionMap = new Map<string, TMTransition>();
   for (const t of machine.transitions) {
-    transitionMap.set(`${t.fromState}:::${t.readSymbol}`, t);
+    transitionMap.set(`${t.fromState}\u0000${t.readSymbol}`, t);
   }
 
   const acceptSet = new Set(machine.acceptStates);
@@ -123,7 +123,7 @@ export function runTuringMachine(
 
   for (let step = 1; step <= maxSteps; step += 1) {
     const readSymbol = tape[headIndex];
-    const transition = transitionMap.get(`${currentState}:::${readSymbol}`);
+    const transition = transitionMap.get(`${currentState}\u0000${readSymbol}`);
 
     if (!transition) {
       const rejectExplanation = `Halted in non-accepting state ${currentState}: no transition defined for δ(${currentState}, ${readSymbol}). Input is rejected.`;

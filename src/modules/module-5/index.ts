@@ -12,7 +12,7 @@ export const module5: ModuleDefinition = {
   description:
     'Introduction to Turing Machines (problems computers cannot solve), TM formal model, programming techniques, extensions (Multi-Tape, NTM, LBA), and undecidability (RE vs. Non-RE languages, Halting Problem, and Post Correspondence Problem).',
   syllabusHours: 10,
-  textbookSections: ['8.1', '8.2', '8.3', '8.4', '9.1', '9.2'],
+  textbookSections: ['8.1', '8.2', '8.3', '8.4', '9.1', '9.2', '9.4'],
   topics: [
     'Introduction to Turing Machines: Problems That Computers Cannot Solve (8.1)',
     'The Turing Machine Model, IDs & Language Acceptance (8.2)',
@@ -300,7 +300,7 @@ export const module5: ModuleDefinition = {
       subtitle:
         'Explore the Post Correspondence Problem (PCP) dominoes, Halting Problem contradiction, and Cantor diagonalization (L_d).',
       estimatedMinutes: 25,
-      syllabusRefs: ['9.1', '9.2'],
+      syllabusRefs: ['9.1', '9.2', '9.4'],
       aim: 'To explore decidability, recursive enumerability, the Halting Problem contradiction, Cantor diagonalization for non-RE languages (L_d), and the Post Correspondence Problem (PCP) using interactive models.',
       learningObjectives: [
         'Distinguish Decidable (Recursive), Semi-Decidable (RE but undecidable), and Non-RE languages.',

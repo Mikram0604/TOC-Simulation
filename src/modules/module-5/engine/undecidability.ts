@@ -117,14 +117,28 @@ export function boundedSearchPCP(
   }
 
   const visited = new Set<string>();
+  const queuedKeys = new Set<string>();
+  for (const node of queue) {
+    const minL = Math.min(node.top.length, node.bottom.length);
+    const key =
+      node.top.length >= node.bottom.length
+        ? `T:${node.top.slice(minL)}`
+        : `B:${node.bottom.slice(minL)}`;
+    queuedKeys.add(key);
+  }
   let deepest = 0;
 
   while (queue.length > 0 && explored < maxNodes) {
     const cur = queue.shift()!;
-    explored += 1;
-    deepest = Math.max(deepest, cur.seq.length);
+    const minL = Math.min(cur.top.length, cur.bottom.length);
+    const stateKey =
+      cur.top.length >= cur.bottom.length
+        ? `T:${cur.top.slice(minL)}`
+        : `B:${cur.bottom.slice(minL)}`;
 
     if (cur.top === cur.bottom && cur.seq.length > 0) {
+      explored += 1;
+      deepest = Math.max(deepest, cur.seq.length);
       return {
         found: true,
         sequence: cur.seq,
@@ -134,27 +148,30 @@ export function boundedSearchPCP(
       };
     }
 
-    if (cur.seq.length >= maxDepth) {
-      continue;
-    }
-
-    // Track remainder state (which side is ahead and by what suffix) to prune redundant cycles
-    const minL = Math.min(cur.top.length, cur.bottom.length);
-    const stateKey =
-      cur.top.length >= cur.bottom.length
-        ? `T:${cur.top.slice(minL)}`
-        : `B:${cur.bottom.slice(minL)}`;
-
     if (visited.has(stateKey)) {
       continue;
     }
     visited.add(stateKey);
+    explored += 1;
+    deepest = Math.max(deepest, cur.seq.length);
+
+    if (cur.seq.length >= maxDepth) {
+      continue;
+    }
 
     for (const d of dominoes) {
       const nextTop = cur.top + d.top;
       const nextBottom = cur.bottom + d.bottom;
       const nextMin = Math.min(nextTop.length, nextBottom.length);
       if (nextTop.slice(0, nextMin) === nextBottom.slice(0, nextMin)) {
+        const nextKey =
+          nextTop.length >= nextBottom.length
+            ? `T:${nextTop.slice(nextMin)}`
+            : `B:${nextBottom.slice(nextMin)}`;
+        if (nextKey !== 'T:' && nextKey !== 'B:' && (visited.has(nextKey) || queuedKeys.has(nextKey))) {
+          continue;
+        }
+        queuedKeys.add(nextKey);
         queue.push({
           seq: [...cur.seq, d.index],
           top: nextTop,
@@ -164,12 +181,15 @@ export function boundedSearchPCP(
     }
   }
 
+  const hitNodeLimit = queue.length > 0 && explored >= maxNodes;
   return {
     found: false,
     sequence: null,
     exploredNodes: explored,
     maxDepthSearched: deepest,
-    explanation: `No match found within bounded search (depth ≤ ${maxDepth}, ${explored} states explored). Because PCP is undecidable in general, no algorithm can always decide arbitrary instances.`,
+    explanation: hitNodeLimit
+      ? `No match found before hitting node limit (${explored} states explored, maxDepthSearched: ${deepest} of requested depth ≤ ${maxDepth}). Because PCP is undecidable in general, no algorithm can always decide arbitrary instances.`
+      : `No match found within bounded search (depth ≤ ${maxDepth}, maxDepthSearched: ${deepest}, ${explored} states explored). Because PCP is undecidable in general, no algorithm can always decide arbitrary instances.`,
   };
 }
 

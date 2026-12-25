@@ -26,7 +26,7 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
 
   /* --- 2. NTM --- */
   const ntmResult = useMemo(() => runNTMContainsAba(ntmInput), [ntmInput]);
-  const [selectedDepth, setSelectedDepth] = useState<number>(0);
+  const [selectedDepth, setSelectedDepth] = useState<number>(-1);
 
   /* --- 3. LBA --- */
   const lbaResult = useMemo(() => runLBAanbncn(lbaInput), [lbaInput]);
@@ -38,13 +38,25 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
   const lbaAtEnd =
     lbaResult.steps.length > 0 && lbaPlayer.stepIndex === lbaResult.steps.length - 1;
 
+  const handleSwitchMode = (nextMode: ExtensionMode) => {
+    if (nextMode !== 'multitape') multiPlayer.pause();
+    if (nextMode !== 'lba') lbaPlayer.pause();
+    setMode(nextMode);
+  };
+
   return (
     <div className="space-y-4">
       {/* Extension model selector */}
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div
+        role="tablist"
+        aria-label="Turing machine extensions"
+        className="grid gap-2 sm:grid-cols-3"
+      >
         <button
           type="button"
-          onClick={() => setMode('multitape')}
+          role="tab"
+          aria-selected={mode === 'multitape'}
+          onClick={() => handleSwitchMode('multitape')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             mode === 'multitape'
               ? 'border-accent bg-accent-soft text-ink'
@@ -60,7 +72,9 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
 
         <button
           type="button"
-          onClick={() => setMode('ntm')}
+          role="tab"
+          aria-selected={mode === 'ntm'}
+          onClick={() => handleSwitchMode('ntm')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             mode === 'ntm'
               ? 'border-accent bg-accent-soft text-ink'
@@ -76,7 +90,9 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
 
         <button
           type="button"
-          onClick={() => setMode('lba')}
+          role="tab"
+          aria-selected={mode === 'lba'}
+          onClick={() => handleSwitchMode('lba')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             mode === 'lba'
               ? 'border-accent bg-accent-soft text-ink'
@@ -96,12 +112,12 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+              <label htmlFor="m5-exp3-multi-input" className="mb-1 block text-xs font-semibold text-ink-secondary">
                 Input for 2-Tape L = {'{'}0ⁿ1ⁿ | n ≥ 1{'}'}
               </label>
               <input
+                id="m5-exp3-multi-input"
                 type="text"
-                maxLength={30}
                 value={multiInput}
                 onChange={(e) => {
                   setMultiInput(e.target.value);
@@ -210,6 +226,11 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                         <XCircle className="h-4 w-4" /> REJECTED
                       </span>
                     )}
+                    {multiAtEnd && multiResult.outcome === 'step_limit' && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-warn bg-warn-soft px-3 py-1 text-xs font-bold text-warn">
+                        <AlertTriangle className="h-4 w-4" /> STEP LIMIT
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
@@ -223,16 +244,16 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+              <label htmlFor="m5-exp3-ntm-input" className="mb-1 block text-xs font-semibold text-ink-secondary">
                 NTM Language: L = {'{'}w ∈ {'{'}a,b{'}'}* | w contains "aba"{'}'} (Guess-and-Verify)
               </label>
               <input
+                id="m5-exp3-ntm-input"
                 type="text"
-                maxLength={30}
                 value={ntmInput}
                 onChange={(e) => {
                   setNtmInput(e.target.value);
-                  setSelectedDepth(0);
+                  setSelectedDepth(-1);
                 }}
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm"
               />
@@ -244,7 +265,7 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                   type="button"
                   onClick={() => {
                     setNtmInput(s);
-                    setSelectedDepth(0);
+                    setSelectedDepth(-1);
                   }}
                   className="rounded border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs hover:bg-elevated"
                 >
@@ -321,32 +342,52 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                 ))}
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-2">
-                {ntmResult.nodes
-                  .filter((n) => selectedDepth === -1 || n.depth === selectedDepth)
-                  .map((node) => (
-                    <div
-                      key={node.id}
-                      className={`rounded-lg border p-3 text-xs ${
-                        node.status === 'accepted'
-                          ? 'border-accept bg-accept-soft'
-                          : node.status === 'rejected'
-                            ? 'border-reject/40 bg-reject-soft/60'
-                            : 'border-border-subtle bg-canvas'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-mono">
-                        <span className="font-bold text-ink">
-                          Node {node.id} (Depth {node.depth}) · State {node.state}
-                        </span>
-                        <span className="uppercase">{node.status}</span>
+              <div className="space-y-3">
+                {Array.from({ length: ntmResult.maxDepth + 1 }, (_, d) => d)
+                  .filter((d) => selectedDepth === -1 || d === selectedDepth)
+                  .map((d) => {
+                    const levelNodes = ntmResult.nodes.filter((n) => n.depth === d);
+                    if (levelNodes.length === 0) return null;
+                    return (
+                      <div key={d} className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                          <span className="rounded bg-elevated px-2 py-0.5 font-mono text-ink">
+                            Depth {d}
+                          </span>
+                          <span>{levelNodes.length} configuration{levelNodes.length === 1 ? '' : 's'}</span>
+                        </div>
+                        <div className="grid gap-2 border-l-2 border-border-subtle pl-3 sm:grid-cols-2">
+                          {levelNodes.map((node) => (
+                            <div
+                              key={node.id}
+                              className={`rounded-lg border p-3 text-xs ${
+                                node.status === 'accepted'
+                                  ? 'border-accept bg-accept-soft'
+                                  : node.status === 'rejected'
+                                    ? 'border-reject/40 bg-reject-soft/60'
+                                    : 'border-border-subtle bg-canvas'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1 font-mono">
+                                <span className="font-bold text-ink">
+                                  {node.parentId ? `${node.parentId} → ` : ''}
+                                  {node.id} · State {node.state}
+                                </span>
+                                <span className="uppercase">{node.status}</span>
+                              </div>
+                              <p className="mt-1 text-ink-secondary">{node.transitionNote}</p>
+                              <div className="mt-2 font-mono text-[11px] text-ink">
+                                Tape:{' '}
+                                {node.tape
+                                  .map((c, idx) => (idx === node.headIndex ? `[${c}]` : c))
+                                  .join(' ')}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <p className="mt-1 text-ink-secondary">{node.transitionNote}</p>
-                      <div className="mt-2 font-mono text-[11px] text-ink">
-                        Tape: {node.tape.map((c, idx) => (idx === node.headIndex ? `[${c}]` : c)).join(' ')}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             </div>
           )}
@@ -358,12 +399,12 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+              <label htmlFor="m5-exp3-lba-input" className="mb-1 block text-xs font-semibold text-ink-secondary">
                 LBA Input for Context-Sensitive L = {'{'}aⁿbⁿcⁿ | n ≥ 1{'}'}
               </label>
               <input
+                id="m5-exp3-lba-input"
                 type="text"
-                maxLength={30}
                 value={lbaInput}
                 onChange={(e) => {
                   setLbaInput(e.target.value);
@@ -435,6 +476,11 @@ export function Exp3ExtensionsSim({ onComplete }: SimulationComponentProps) {
                     {lbaAtEnd && lbaResult.outcome === 'rejected' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-reject-soft px-3 py-1 text-xs font-bold text-reject">
                         <XCircle className="h-4 w-4" /> REJECTED
+                      </span>
+                    )}
+                    {lbaAtEnd && lbaResult.outcome === 'step_limit' && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-warn bg-warn-soft px-3 py-1 text-xs font-bold text-warn">
+                        <AlertTriangle className="h-4 w-4" /> STEP LIMIT
                       </span>
                     )}
                   </div>

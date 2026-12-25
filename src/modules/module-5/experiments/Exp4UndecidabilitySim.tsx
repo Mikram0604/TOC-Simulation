@@ -30,7 +30,8 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
   const [dominoes, setDominoes] = useState<PCPDomino[]>(() =>
     PCP_PRESETS[0].dominoes.map((d) => ({ ...d })),
   );
-  const [sequence, setSequence] = useState<number[]>([1, 2, 1, 3]);
+  const [sequence, setSequence] = useState<number[]>([]);
+  const [showHint, setShowHint] = useState(false);
   const [searchResult, setSearchResult] = useState<ReturnType<typeof boundedSearchPCP> | null>(null);
   const [newTop, setNewTop] = useState('');
   const [newBottom, setNewBottom] = useState('');
@@ -44,6 +45,7 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
     setSelectedPcpId(id);
     setDominoes(found.dominoes.map((d) => ({ ...d })));
     setSequence([]);
+    setShowHint(false);
     setSearchResult(null);
   };
 
@@ -93,9 +95,15 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
   return (
     <div className="space-y-4">
       {/* Mode selector */}
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div
+        role="tablist"
+        aria-label="Undecidability exploration topics"
+        className="grid gap-2 sm:grid-cols-3"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'pcp'}
           onClick={() => setTab('pcp')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             tab === 'pcp'
@@ -112,6 +120,8 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
 
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'halting'}
           onClick={() => setTab('halting')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             tab === 'halting'
@@ -128,6 +138,8 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
 
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'diagonalization'}
           onClick={() => setTab('diagonalization')}
           className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
             tab === 'diagonalization'
@@ -148,10 +160,11 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
         <div className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-8">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+              <label htmlFor="m5-exp4-pcp-preset" className="mb-1 block text-xs font-semibold text-ink-secondary">
                 Select PCP Instance (from Syllabus Question Bank)
               </label>
               <select
+                id="m5-exp4-pcp-preset"
                 value={selectedPcpId}
                 onChange={(e) => handleSelectPcpPreset(e.target.value)}
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
@@ -163,9 +176,20 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
                 ))}
               </select>
               {selectedPreset && (
-                <p className="mt-1 text-xs text-ink-muted">
-                  <strong>{selectedPreset.source}:</strong> {selectedPreset.note}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((v) => !v)}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    {showHint ? 'Hide Hint / Solution' : 'Show Hint / Solution'}
+                  </button>
+                  {showHint && (
+                    <span>
+                      <strong>{selectedPreset.source}:</strong> {selectedPreset.note}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <div className="flex items-end gap-2 md:col-span-4">
@@ -200,6 +224,7 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
               <div className="flex items-center gap-1.5">
                 <input
                   type="text"
+                  aria-label="New domino top string"
                   placeholder="Top Aᵢ"
                   value={newTop}
                   onChange={(e) => setNewTop(e.target.value)}
@@ -207,6 +232,7 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
                 />
                 <input
                   type="text"
+                  aria-label="New domino bottom string"
                   placeholder="Bottom Bᵢ"
                   value={newBottom}
                   onChange={(e) => setNewBottom(e.target.value)}
@@ -251,9 +277,11 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
                             .map((item, idx) => ({ ...item, index: idx + 1 })),
                         );
                         setSequence([]);
+                        setSearchResult(null);
                       }}
                       title="Remove domino"
-                      className="mt-1 hidden text-[10px] text-ink-muted hover:text-reject group-hover:inline-flex"
+                      aria-label={`Remove domino ${d.index}`}
+                      className="mt-1 inline-flex text-[10px] text-ink-muted opacity-70 transition-opacity hover:text-reject focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -500,6 +528,7 @@ export function Exp4UndecidabilitySim({ onComplete }: SimulationComponentProps) 
                           <td key={c} className="border border-border-subtle p-1">
                             <button
                               type="button"
+                              aria-label={`M${r + 1} on w${c + 1}: currently ${val === 1 ? 'accepts (1)' : 'does not accept (0)'}, toggle`}
                               onClick={() => toggleMatrixCell(r, c)}
                               className={`h-7 w-full rounded font-bold transition-colors ${
                                 isDiag

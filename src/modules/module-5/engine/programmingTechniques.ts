@@ -22,7 +22,7 @@ export const TECHNIQUE_DEMOS: TechniqueDemo[] = [
     conceptSummary:
       'Instead of writing extra markers onto the tape, the TM state q encodes a finite piece of memory—here, remembering the very first symbol read while scanning to the end of the string.',
     howItWorks: [
-      'State q0 reads the first symbol: branches to saw_a_* if "a" or saw_b_* if "b".',
+      'State q0 reads the first symbol: branches to a_last_a if "a" or b_last_b if "b".',
       'While scanning right, the state remembers both the first symbol AND the most recent symbol seen.',
       'Upon reaching blank B, the machine accepts iff first symbol == last symbol.',
     ],
@@ -88,7 +88,7 @@ export const TECHNIQUE_DEMOS: TechniqueDemo[] = [
     machine: {
       id: 'tech-marking-equal',
       name: 'Equal Number of 0s and 1s (Any Order)',
-      languageLabel: '{ w ∈ {0,1}+ | #₀(w) = #₁(w) }',
+      languageLabel: '{ w ∈ {0,1}* | #₀(w) = #₁(w) }',
       description: 'Checks off pairs of 0 and 1 regardless of their order on the tape.',
       syllabusSource: 'Hopcroft Sec. 8.3 · Tape Marking Technique',
       states: ['q0', 'find_1', 'find_0', 'rewind', 'qf'],
@@ -110,7 +110,7 @@ export const TECHNIQUE_DEMOS: TechniqueDemo[] = [
         { fromState: 'q0', readSymbol: '0', nextState: 'find_1', writeSymbol: 'X', move: 'R' },
         { fromState: 'q0', readSymbol: '1', nextState: 'find_0', writeSymbol: 'Y', move: 'R' },
         { fromState: 'q0', readSymbol: 'B', nextState: 'qf', writeSymbol: 'B', move: 'S' },
-        // find_1: scan right for unmarked 1; if hit B, scan left (maybe 1 was earlier!)
+        // find_1: scan right for an unmarked 1 (q0 always picks leftmost unmarked symbol)
         { fromState: 'find_1', readSymbol: '0', nextState: 'find_1', writeSymbol: '0', move: 'R' },
         { fromState: 'find_1', readSymbol: 'X', nextState: 'find_1', writeSymbol: 'X', move: 'R' },
         { fromState: 'find_1', readSymbol: 'Y', nextState: 'find_1', writeSymbol: 'Y', move: 'R' },

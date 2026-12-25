@@ -8,14 +8,9 @@ import { runTechniqueDemo, TECHNIQUE_DEMOS } from '../engine/programmingTechniqu
 
 export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponentProps) {
   const [selectedId, setSelectedId] = useState(TECHNIQUE_DEMOS[0].id);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const demo = TECHNIQUE_DEMOS.find((d) => d.id === selectedId) ?? TECHNIQUE_DEMOS[0];
   const [inputString, setInputString] = useState(demo.machine.defaultInput);
-
-  const handleSelectDemo = (id: typeof selectedId) => {
-    const next = TECHNIQUE_DEMOS.find((d) => d.id === id) ?? TECHNIQUE_DEMOS[0];
-    setSelectedId(id);
-    setInputString(next.machine.defaultInput);
-  };
 
   const result = useMemo(() => runTechniqueDemo(demo, inputString), [demo, inputString]);
 
@@ -24,21 +19,45 @@ export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponent
     onReachEnd: onComplete,
   });
 
+  const handleSelectDemo = (id: typeof selectedId) => {
+    const next = TECHNIQUE_DEMOS.find((d) => d.id === id) ?? TECHNIQUE_DEMOS[0];
+    setSelectedId(id);
+    setInputString(next.machine.defaultInput);
+    setShowAllHistory(false);
+    player.reset();
+  };
+
   const currentStep = result.steps[player.stepIndex];
   const currentAnnotation = result.annotations[player.stepIndex];
   const isAtFinalStep =
     result.steps.length > 0 && player.stepIndex === result.steps.length - 1;
 
+  const HISTORY_WINDOW = 40;
+  const totalHistory = result.steps.length;
+  const historyStart = showAllHistory
+    ? 0
+    : Math.max(0, player.stepIndex - HISTORY_WINDOW);
+  const historyEnd = showAllHistory
+    ? totalHistory
+    : Math.min(totalHistory, player.stepIndex + HISTORY_WINDOW + 1);
+  const visibleHistory = result.steps.slice(historyStart, historyEnd);
+
   return (
     <div className="space-y-4">
       {/* Technique selector tabs */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        role="tablist"
+        aria-label="Turing machine programming techniques"
+        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {TECHNIQUE_DEMOS.map((item) => {
           const active = item.id === demo.id;
           return (
             <button
               key={item.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => handleSelectDemo(item.id)}
               className={`rounded-lg border p-3 text-left transition-colors ${
                 active
@@ -74,12 +93,13 @@ export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponent
       {/* Input box & sample chips */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-[220px] flex-1">
-          <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+          <label htmlFor="m5-exp2-input" className="mb-1 block text-xs font-semibold text-ink-secondary">
             Test Input String (Σ = {'{'}
             {demo.machine.inputAlphabet.join(', ')}
             {'}'})
           </label>
           <input
+            id="m5-exp2-input"
             type="text"
             value={inputString}
             onChange={(e) => {
@@ -169,16 +189,38 @@ export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponent
               {isAtFinalStep && result.outcome === 'rejected' && (
                 <XCircle className="h-6 w-6 shrink-0 text-reject" />
               )}
+              {isAtFinalStep && result.outcome === 'step_limit' && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warn bg-warn-soft px-2.5 py-0.5 text-xs font-bold text-warn">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  STEP LIMIT
+                </span>
+              )}
             </div>
           </div>
 
           {/* Execution history */}
           <div className="rounded-lg border border-border-subtle bg-canvas p-3">
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              Operation History
-            </h4>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Operation History
+                {!showAllHistory && totalHistory > visibleHistory.length
+                  ? ` (showing steps ${historyStart}–${historyEnd - 1} of ${totalHistory - 1})`
+                  : ''}
+              </h4>
+              {totalHistory > HISTORY_WINDOW * 2 + 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHistory((v) => !v)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  {showAllHistory ? 'Show window around current step' : `Show all (${totalHistory})`}
+                </button>
+              )}
+            </div>
             <div className="max-h-40 space-y-1 overflow-y-auto">
-              {result.steps.map((s, idx) => (
+              {visibleHistory.map((s, offset) => {
+                const idx = historyStart + offset;
+                return (
                 <button
                   key={s.stepNumber}
                   type="button"
@@ -196,7 +238,8 @@ export function Exp2ProgrammingTechniquesSim({ onComplete }: SimulationComponent
                     {s.instantaneousDescription}
                   </span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

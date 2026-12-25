@@ -20,6 +20,8 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
     transitions: TM_PRESETS[0].transitions.map((t) => ({ ...t })),
   }));
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorError, setEditorError] = useState<string | null>(null);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [inputString, setInputString] = useState<string>(TM_PRESETS[0].defaultInput);
 
   // Rule editor form state
@@ -29,6 +31,16 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
     nextState: 'q1',
     writeSymbol: 'X',
     move: 'R',
+  });
+
+  const runResult = useMemo(
+    () => runTuringMachine(customMachine, inputString, 2000),
+    [customMachine, inputString],
+  );
+
+  const player = useStepPlayer({
+    totalSteps: runResult.steps.length,
+    onReachEnd: onComplete,
   });
 
   const handleSelectPreset = (presetId: string) => {
@@ -44,44 +56,67 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
       transitions: found.transitions.map((t) => ({ ...t })),
     });
     setInputString(found.defaultInput);
+    setEditorError(null);
+    setShowAllHistory(false);
+    player.reset();
   };
-
-  const runResult = useMemo(
-    () => runTuringMachine(customMachine, inputString, 2000),
-    [customMachine, inputString],
-  );
-
-  const player = useStepPlayer({
-    totalSteps: runResult.steps.length,
-    onReachEnd: onComplete,
-  });
 
   const currentStep = runResult.steps[player.stepIndex];
 
   const handleInputChange = (val: string) => {
     setInputString(val);
+    setShowAllHistory(false);
     player.reset();
   };
 
+  const existingRuleConflict = customMachine.transitions.some(
+    (t) =>
+      t.fromState === newRule.fromState.trim() &&
+      t.readSymbol === newRule.readSymbol.trim(),
+  );
+
   const handleAddRule = () => {
-    if (!newRule.fromState.trim() || !newRule.readSymbol.trim() || !newRule.nextState.trim() || !newRule.writeSymbol.trim()) {
+    const fromState = newRule.fromState.trim();
+    const readSymbol = newRule.readSymbol.trim();
+    const nextState = newRule.nextState.trim();
+    const writeSymbol = newRule.writeSymbol.trim();
+
+    if (!fromState || !readSymbol || !nextState || !writeSymbol) {
+      setEditorError('State, Read, Next State, and Write are all required.');
       return;
     }
+    if (
+      fromState.includes('\u0000') ||
+      nextState.includes('\u0000') ||
+      readSymbol.includes('\u0000') ||
+      writeSymbol.includes('\u0000')
+    ) {
+      setEditorError('Invalid control character in transition rule.');
+      return;
+    }
+    if (readSymbol.length !== 1 || writeSymbol.length !== 1) {
+      setEditorError('Read and Write symbols must each be exactly 1 character to keep IDs unambiguous.');
+      return;
+    }
+
+    setEditorError(null);
     setCustomMachine((prev) => {
-      const states = Array.from(new Set([...prev.states, newRule.fromState.trim(), newRule.nextState.trim()]));
+      const states = Array.from(new Set([...prev.states, fromState, nextState]));
+      const tapeAlphabet = Array.from(new Set([...prev.tapeAlphabet, readSymbol, writeSymbol]));
       const filtered = prev.transitions.filter(
-        (t) => !(t.fromState === newRule.fromState.trim() && t.readSymbol === newRule.readSymbol.trim()),
+        (t) => !(t.fromState === fromState && t.readSymbol === readSymbol),
       );
       return {
         ...prev,
         states,
+        tapeAlphabet,
         transitions: [
           ...filtered,
           {
-            fromState: newRule.fromState.trim(),
-            readSymbol: newRule.readSymbol.trim(),
-            nextState: newRule.nextState.trim(),
-            writeSymbol: newRule.writeSymbol.trim(),
+            fromState,
+            readSymbol,
+            nextState,
+            writeSymbol,
             move: newRule.move,
           },
         ],
@@ -98,6 +133,16 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
     player.reset();
   };
 
+  const HISTORY_WINDOW = 40;
+  const totalHistory = runResult.steps.length;
+  const historyStart = showAllHistory
+    ? 0
+    : Math.max(0, player.stepIndex - HISTORY_WINDOW);
+  const historyEnd = showAllHistory
+    ? totalHistory
+    : Math.min(totalHistory, player.stepIndex + HISTORY_WINDOW + 1);
+  const visibleHistory = runResult.steps.slice(historyStart, historyEnd);
+
   const isAtFinalStep =
     runResult.steps.length > 0 && player.stepIndex === runResult.steps.length - 1;
 
@@ -106,10 +151,11 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
       {/* Top configuration row */}
       <div className="grid gap-3 md:grid-cols-12">
         <div className="md:col-span-6">
-          <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+          <label htmlFor="m5-exp1-preset" className="mb-1 block text-xs font-semibold text-ink-secondary">
             Select Syllabus Machine Preset
           </label>
           <select
+            id="m5-exp1-preset"
             value={selectedPresetId}
             onChange={(e) => handleSelectPreset(e.target.value)}
             className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
@@ -124,13 +170,14 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
         </div>
 
         <div className="md:col-span-6">
-          <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+          <label htmlFor="m5-exp1-input" className="mb-1 block text-xs font-semibold text-ink-secondary">
             Input Tape String (Σ = {'{'}
             {customMachine.inputAlphabet.join(', ')}
             {'}'})
           </label>
           <div className="flex gap-2">
             <input
+              id="m5-exp1-input"
               type="text"
               value={inputString}
               onChange={(e) => handleInputChange(e.target.value)}
@@ -201,17 +248,18 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-ink-muted">
+              <label htmlFor="m5-exp1-sigma" className="mb-1 block text-[11px] font-medium text-ink-muted">
                 Input Alphabet Σ (comma-sep)
               </label>
               <input
+                id="m5-exp1-sigma"
                 type="text"
                 value={customMachine.inputAlphabet.join(',')}
                 onChange={(e) => {
                   const arr = e.target.value
                     .split(',')
                     .map((s) => s.trim())
-                    .filter(Boolean);
+                    .filter((s) => s.length === 1 && !s.includes('\u0000'));
                   setCustomMachine((prev) => ({
                     ...prev,
                     inputAlphabet: arr,
@@ -223,32 +271,43 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-ink-muted">
+              <label htmlFor="m5-exp1-q0" className="mb-1 block text-[11px] font-medium text-ink-muted">
                 Start State q₀
               </label>
               <input
+                id="m5-exp1-q0"
                 type="text"
                 value={customMachine.startState}
                 onChange={(e) => {
-                  setCustomMachine((prev) => ({ ...prev, startState: e.target.value.trim() || 'q0' }));
+                  const nextStart = e.target.value.trim().replace(/\u0000/g, '') || 'q0';
+                  setCustomMachine((prev) => ({
+                    ...prev,
+                    startState: nextStart,
+                    states: Array.from(new Set([...prev.states, nextStart])),
+                  }));
                   player.reset();
                 }}
                 className="w-full rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-ink-muted">
+              <label htmlFor="m5-exp1-accept" className="mb-1 block text-[11px] font-medium text-ink-muted">
                 Accept States F (comma-sep)
               </label>
               <input
+                id="m5-exp1-accept"
                 type="text"
                 value={customMachine.acceptStates.join(',')}
                 onChange={(e) => {
                   const arr = e.target.value
                     .split(',')
-                    .map((s) => s.trim())
+                    .map((s) => s.trim().replace(/\u0000/g, ''))
                     .filter(Boolean);
-                  setCustomMachine((prev) => ({ ...prev, acceptStates: arr }));
+                  setCustomMachine((prev) => ({
+                    ...prev,
+                    acceptStates: arr,
+                    states: Array.from(new Set([...prev.states, ...arr])),
+                  }));
                   player.reset();
                 }}
                 className="w-full rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
@@ -259,8 +318,9 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
           {/* Add/Update transition row */}
           <div className="flex flex-wrap items-end gap-2 border-t border-border-subtle pt-3">
             <div>
-              <label className="block text-[11px] text-ink-muted">State</label>
+              <label htmlFor="m5-rule-from" className="block text-[11px] text-ink-muted">State</label>
               <input
+                id="m5-rule-from"
                 type="text"
                 value={newRule.fromState}
                 onChange={(e) => setNewRule((r) => ({ ...r, fromState: e.target.value }))}
@@ -268,18 +328,20 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               />
             </div>
             <div>
-              <label className="block text-[11px] text-ink-muted">Read</label>
+              <label htmlFor="m5-rule-read" className="block text-[11px] text-ink-muted">Read</label>
               <input
+                id="m5-rule-read"
                 type="text"
-                maxLength={2}
+                maxLength={1}
                 value={newRule.readSymbol}
                 onChange={(e) => setNewRule((r) => ({ ...r, readSymbol: e.target.value }))}
                 className="w-14 rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-ink-muted">Next State</label>
+              <label htmlFor="m5-rule-next" className="block text-[11px] text-ink-muted">Next State</label>
               <input
+                id="m5-rule-next"
                 type="text"
                 value={newRule.nextState}
                 onChange={(e) => setNewRule((r) => ({ ...r, nextState: e.target.value }))}
@@ -287,18 +349,20 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               />
             </div>
             <div>
-              <label className="block text-[11px] text-ink-muted">Write</label>
+              <label htmlFor="m5-rule-write" className="block text-[11px] text-ink-muted">Write</label>
               <input
+                id="m5-rule-write"
                 type="text"
-                maxLength={2}
+                maxLength={1}
                 value={newRule.writeSymbol}
                 onChange={(e) => setNewRule((r) => ({ ...r, writeSymbol: e.target.value }))}
                 className="w-14 rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-ink-muted">Move</label>
+              <label htmlFor="m5-rule-move" className="block text-[11px] text-ink-muted">Move</label>
               <select
+                id="m5-rule-move"
                 value={newRule.move}
                 onChange={(e) => setNewRule((r) => ({ ...r, move: e.target.value as HeadDirection }))}
                 className="rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
@@ -314,9 +378,19 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
               className="inline-flex items-center gap-1 rounded bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add / Update δ
+              {existingRuleConflict ? 'Overwrite δ' : 'Add δ'}
             </button>
           </div>
+          {existingRuleConflict && !editorError && (
+            <p className="text-[11px] text-warn">
+              A rule for δ({newRule.fromState.trim()}, {newRule.readSymbol.trim()}) already exists and will be overwritten.
+            </p>
+          )}
+          {editorError && (
+            <p role="alert" className="text-[11px] font-medium text-reject">
+              {editorError}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-1.5">
             {customMachine.transitions.map((t, idx) => (
@@ -328,7 +402,7 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
                 <button
                   type="button"
                   onClick={() => handleDeleteRule(idx)}
-                  aria-label="Delete rule"
+                  aria-label={`Delete rule δ(${t.fromState}, ${t.readSymbol})`}
                   className="ml-0.5 text-ink-muted hover:text-reject"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -420,30 +494,47 @@ export function Exp1TuringMachineSim({ onComplete }: SimulationComponentProps) {
 
           {/* Exam-style Instantaneous Description (⊢) Trace History */}
           <div className="rounded-lg border border-border-subtle bg-canvas p-3">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 Instantaneous Description (⊢) Move History (click any step to inspect)
+                {!showAllHistory && totalHistory > visibleHistory.length
+                  ? ` — showing steps ${historyStart}–${historyEnd - 1}`
+                  : ''}
               </h4>
-              <span className="font-mono text-xs text-ink-muted">
-                Total moves: {Math.max(0, runResult.steps.length - 1)}
-              </span>
+              <div className="flex items-center gap-3">
+                {totalHistory > HISTORY_WINDOW * 2 + 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHistory((v) => !v)}
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    {showAllHistory ? 'Show window' : `Show all (${totalHistory})`}
+                  </button>
+                )}
+                <span className="font-mono text-xs text-ink-muted">
+                  Total moves: {Math.max(0, runResult.steps.length - 1)}
+                </span>
+              </div>
             </div>
             <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
-              {runResult.steps.map((step, idx) => (
-                <button
-                  key={step.stepNumber}
-                  type="button"
-                  onClick={() => player.jumpTo(idx)}
-                  className={`rounded border px-2 py-1 font-mono text-xs transition-colors ${
-                    idx === player.stepIndex
-                      ? 'border-accent bg-accent text-accent-fg font-semibold'
-                      : 'border-border-subtle bg-surface text-ink-secondary hover:bg-elevated'
-                  }`}
-                >
-                  {idx > 0 ? '⊢ ' : ''}
-                  {step.instantaneousDescription}
-                </button>
-              ))}
+              {visibleHistory.map((step, offset) => {
+                const idx = historyStart + offset;
+                return (
+                  <button
+                    key={step.stepNumber}
+                    type="button"
+                    onClick={() => player.jumpTo(idx)}
+                    className={`rounded border px-2 py-1 font-mono text-xs transition-colors ${
+                      idx === player.stepIndex
+                        ? 'border-accent bg-accent text-accent-fg font-semibold'
+                        : 'border-border-subtle bg-surface text-ink-secondary hover:bg-elevated'
+                    }`}
+                  >
+                    {idx > 0 ? '⊢ ' : ''}
+                    {step.instantaneousDescription}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

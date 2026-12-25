@@ -14,13 +14,14 @@ export function StateTransitionView({
   const states = machine.states;
   const acceptSet = new Set(machine.acceptStates);
 
-  // Generous viewBox and spacing so stacked multi-line transition labels never overlap
-  const width = 560;
-  const height = 280;
+  // Generous viewBox and adaptive spacing for larger state counts
+  const extraStates = Math.max(0, states.length - 6);
+  const width = 560 + extraStates * 36;
+  const height = 280 + extraStates * 24;
   const cx = width / 2;
   const cy = height / 2;
-  const rx = 185;
-  const ry = 84;
+  const rx = Math.min(width / 2 - 78, 185 + extraStates * 18);
+  const ry = Math.min(height / 2 - 54, 84 + extraStates * 12);
 
   const positions = new Map<string, { x: number; y: number }>();
   states.forEach((st, idx) => {
@@ -72,7 +73,8 @@ export function StateTransitionView({
         <div className="overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="mx-auto h-64 w-[560px] min-w-[560px]"
+            style={{ maxWidth: `${width}px` }}
+            className="mx-auto h-auto w-full"
             role="img"
             aria-label="Turing machine state transition diagram"
           >
@@ -128,6 +130,7 @@ export function StateTransitionView({
 
                 return (
                   <g key={`${edge.from}->${edge.to}`}>
+                    {edge.labels.length > 3 && <title>{edge.labels.join(', ')}</title>}
                     <circle
                       cx={loopCx}
                       cy={loopCy}
@@ -175,6 +178,7 @@ export function StateTransitionView({
 
               return (
                 <g key={`${edge.from}->${edge.to}`}>
+                  {edge.labels.length > 3 && <title>{edge.labels.join(', ')}</title>}
                   <path
                     d={`M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`}
                     fill="none"
