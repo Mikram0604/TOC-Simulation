@@ -158,6 +158,19 @@ describe('Module 5 — Basic Turing Machine Engine', () => {
     });
   });
 
+  it('marks both ends like the class trace and recognizes exactly the short palindromes', () => {
+    const tm = TM_PRESETS.find(preset => preset.id === 'tm-palindrome')!;
+    const { steps } = runTuringMachine(tm, 'abbbba');
+    expect(steps.at(-1)?.tape.join('')).toBe('BXXXXXXB');
+    const passes = steps.filter(step => step.state === 'q0').map(step => step.tape.join(''));
+    expect(passes).toEqual(['BabbbbaB', 'BXbbbbXB', 'BXXbbXXB', 'BXXXXXXB']);
+    for (let i = 1; i < 1024; i++) {
+      const word = i.toString(2).slice(1).replaceAll('0', 'a').replaceAll('1', 'b');
+      const palindrome = word === [...word].reverse().join('');
+      expect(runTuringMachine(tm, word).outcome).toBe(palindrome ? 'accepted' : 'rejected');
+    }
+  });
+
   it('accepts and rejects Palindromes over {a, b}', () => {
     const tm = TM_PRESETS.find((m) => m.id === 'tm-palindrome')!;
     expect(runTuringMachine(tm, '').outcome).toBe('accepted');

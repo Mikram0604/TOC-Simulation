@@ -133,9 +133,9 @@ export function ExperimentLayout({
   };
 
   return (
-    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
+    <div className="mx-auto max-w-[1140px] min-w-0 space-y-5 [overflow-wrap:anywhere]">
       {/* Header banner */}
-      <div className="lab-print-hidden rounded-xl border border-border-subtle bg-surface p-4 sm:p-6">
+      <div className="lab-print-hidden lab-glass rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
             <button
@@ -147,7 +147,7 @@ export function ExperimentLayout({
               Back to Module {module.number}: {module.shortTitle}
             </button>
 
-            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            <h1 className="lab-question-title">
               Experiment {experiment.number}: {experiment.title}
             </h1>
             <p className="text-sm text-ink-secondary">{experiment.subtitle}</p>
@@ -184,7 +184,7 @@ export function ExperimentLayout({
           role="tablist"
           aria-label="Experiment sections"
           onKeyDown={handleTabKeyDown}
-          className="mt-5 flex flex-wrap gap-1.5 border-t border-border-subtle pt-4"
+          className="lab-sections mt-5 flex flex-wrap gap-1.5 border-t border-border-subtle pt-4"
         >
           {visibleTabs.map((tab, index) => {
             const active = currentTab === tab.id;
@@ -206,7 +206,7 @@ export function ExperimentLayout({
                 }}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                   active
-                    ? 'bg-accent text-accent-fg'
+                    ? 'bg-surface text-ink font-semibold shadow-sm'
                     : 'border border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated hover:text-ink'
                 }`}
               >
@@ -227,7 +227,7 @@ export function ExperimentLayout({
           className="space-y-4"
         >
           {hasAim && (
-            <section className="rounded-xl border border-border-subtle bg-surface p-5">
+            <section className="lab-glass rounded-xl p-5">
               <div className="flex items-center gap-2 text-accent">
                 <Target className="h-4 w-4" />
                 <h2 className="text-base font-semibold text-ink">1. Aim</h2>
@@ -237,7 +237,7 @@ export function ExperimentLayout({
           )}
 
           {hasObjectives && (
-            <section className="rounded-xl border border-border-subtle bg-surface p-5">
+            <section className="lab-glass rounded-xl p-5">
               <div className="flex items-center gap-2 text-accent">
                 <ListChecks className="h-4 w-4" />
                 <h2 className="text-base font-semibold text-ink">2. Learning Objectives</h2>
@@ -251,31 +251,12 @@ export function ExperimentLayout({
           )}
 
           {hasTheory && (
-            <section className="rounded-xl border border-border-subtle bg-surface p-5">
+            <section className="lab-glass rounded-xl p-5">
               <div className="flex items-center gap-2 text-accent">
                 <BookOpen className="h-4 w-4" />
                 <h2 className="text-base font-semibold text-ink">3. Theory</h2>
               </div>
-              <div className="mt-3 space-y-4">
-                {(experiment.theory ?? []).map((sec, idx) => (
-                  <div key={idx} className="rounded-lg border border-border-subtle bg-canvas p-4">
-                    <h3 className="text-sm font-semibold text-ink">{sec.heading}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{sec.body}</p>
-                    {sec.bullets && sec.bullets.length > 0 && (
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-ink-secondary sm:text-sm">
-                        {sec.bullets.map((b, bIdx) => (
-                          <li key={bIdx}>{b}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {sec.formalBlock && (
-                      <pre className="mt-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
-                        {sec.formalBlock}
-                      </pre>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <TheoryNotes sections={experiment.theory ?? []} />
             </section>
           )}
         </div>
@@ -287,7 +268,7 @@ export function ExperimentLayout({
         role="tabpanel"
         aria-labelledby="exp-tab-pretest"
         hidden={currentTab !== 'pretest'}
-        className="rounded-xl border border-border-subtle bg-surface p-5"
+        className="lab-glass rounded-xl p-5"
       >
         <Quiz
           title="Pretest — Diagnostic Check"
@@ -304,7 +285,7 @@ export function ExperimentLayout({
         role="tabpanel"
         aria-labelledby="exp-tab-simulation"
         hidden={currentTab !== 'simulation'}
-        className="scroll-mt-16 rounded-xl border border-border-subtle bg-surface p-4 sm:p-5"
+        className="lab-glass lab-panel scroll-mt-16 p-3 sm:p-5"
       >
         <div className="lab-print-hidden mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
@@ -314,7 +295,7 @@ export function ExperimentLayout({
           {hasAim && <span className="text-xs text-ink-muted">Aim: {experiment.aim}</span>}
         </div>
         <ErrorBoundary title={`Simulation failed to render for ${experiment.title}`}>
-          <Simulation onComplete={onMarkComplete} launchRequest={launchRequest} />
+          <Simulation onComplete={onMarkComplete} launchRequest={launchRequest} isActive={currentTab === 'simulation'} />
         </ErrorBoundary>
       </section>
 
@@ -328,7 +309,7 @@ export function ExperimentLayout({
           className="grid gap-4 lg:grid-cols-2"
         >
           {hasProcedure && (
-            <section className="rounded-xl border border-border-subtle bg-surface p-5">
+            <section className="lab-glass rounded-xl p-5">
               <div className="flex items-center gap-2 text-accent">
                 <ClipboardCheck className="h-4 w-4" />
                 <h2 className="text-base font-semibold text-ink">4. Procedure</h2>
@@ -342,7 +323,7 @@ export function ExperimentLayout({
           )}
 
           {hasObservations && (
-            <section className="rounded-xl border border-border-subtle bg-surface p-5">
+            <section className="lab-glass rounded-xl p-5">
               <div className="flex items-center gap-2 text-accent">
                 <CheckCircle2 className="h-4 w-4" />
                 <h2 className="text-base font-semibold text-ink">5. Observations & Results</h2>
@@ -363,7 +344,7 @@ export function ExperimentLayout({
         role="tabpanel"
         aria-labelledby="exp-tab-posttest"
         hidden={currentTab !== 'posttest'}
-        className="rounded-xl border border-border-subtle bg-surface p-5"
+        className="lab-glass rounded-xl p-5"
       >
         <Quiz
           title="Posttest — Concept Verification"
@@ -386,6 +367,31 @@ export function ExperimentLayout({
           onLaunchExample={handleLaunchExample}
         />
       )}
+    </div>
+  );
+}
+
+export function TheoryNotes({ sections }: { sections: NonNullable<ExperimentDefinition['theory']> }) {
+  return (
+    <div className="mt-3 space-y-4">
+      {sections.map((sec, idx) => (
+        <div key={idx} className="rounded-lg border border-border-subtle bg-canvas p-4">
+          <h3 className="text-sm font-semibold text-ink">{sec.heading}</h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{sec.body}</p>
+          {sec.bullets && sec.bullets.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-ink-secondary sm:text-sm">
+              {sec.bullets.map((b, bIdx) => (
+                <li key={bIdx}>{b}</li>
+              ))}
+            </ul>
+          )}
+          {sec.formalBlock && (
+            <pre className="mt-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-surface p-3 font-mono text-xs text-ink">
+              {sec.formalBlock}
+            </pre>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

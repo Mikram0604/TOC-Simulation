@@ -1,6 +1,7 @@
 import { ArrowLeft, Compass } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dashboard } from '@/app/Dashboard';
+import { Module5Layout } from '@/modules/module-5/components/Module5Layout';
 import { ModulePage } from '@/app/ModulePage';
 import {
   getExperimentById,
@@ -115,6 +116,7 @@ export function App() {
     }
   }, [expMatch?.module.id, expMatch?.experiment.id, recordRecentExperiment]);
 
+  const studio = activeModule?.id === 'module-5';
   const notFoundPath =
     route.kind === 'not-found'
       ? `#/${route.raw}`
@@ -128,7 +130,7 @@ export function App() {
     Object.keys(progress.quizScores).length > 0;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className={`lab-shell min-h-screen bg-canvas text-ink ${studio ? 'm5-studio' : ''}`}>
       <Navbar
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         isMobileOpen={sidebarOpen}
@@ -152,7 +154,7 @@ export function App() {
           isCompleted={isCompleted}
         />
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
+        <main className="min-w-0 flex-1 px-3 py-5 sm:p-6 xl:p-8">
           <ErrorBoundary title="Something went wrong while loading this page">
             {route.kind === 'dashboard' && (
               <Dashboard
@@ -168,7 +170,18 @@ export function App() {
               />
             )}
 
-            {route.kind === 'module' && activeModule && (
+            {studio && activeModule && (
+              <Module5Layout
+                module={activeModule}
+                activeExperiment={expMatch?.experiment}
+                onNavigate={navigate}
+                isCompleted={isCompleted}
+                markComplete={markExperimentCompleted}
+                problemId={route.kind === 'experiment' ? route.problemId : undefined}
+              />
+            )}
+
+            {route.kind === 'module' && activeModule && !studio && (
               <ModulePage
                 module={activeModule}
                 quizScores={progress.quizScores}
@@ -177,7 +190,7 @@ export function App() {
               />
             )}
 
-            {route.kind === 'experiment' && expMatch && (
+            {route.kind === 'experiment' && expMatch && !studio && (
               <ExperimentLayout
                 key={`${expMatch.module.id}:${expMatch.experiment.id}`}
                 module={expMatch.module}
@@ -211,7 +224,7 @@ export function App() {
             {notFoundPath !== null && (
               <section
                 role="alert"
-                className="mx-auto max-w-xl rounded-xl border border-border-subtle bg-surface p-8 text-center"
+                className="lab-glass mx-auto max-w-xl rounded-xl p-8 text-center [overflow-wrap:anywhere]"
               >
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-elevated text-ink-muted">
                   <Compass className="h-6 w-6" aria-hidden="true" />

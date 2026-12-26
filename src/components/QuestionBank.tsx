@@ -1,6 +1,6 @@
 import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, FileQuestion, Play } from 'lucide-react';
 import { useState } from 'react';
-import type { QuestionBankGroup, QuestionBankLaunchConfig } from '@/shared/types';
+import type { QuestionBankGroup, QuestionBankItem, QuestionBankLaunchConfig } from '@/shared/types';
 
 interface QuestionBankProps {
   groups: QuestionBankGroup[];
@@ -32,17 +32,17 @@ export function QuestionBank({ groups, onLaunchExample }: QuestionBankProps) {
   return (
     <section
       aria-label="University Syllabus Question Bank"
-      className="[overflow-wrap:anywhere] rounded-xl border border-border-subtle bg-surface p-4 sm:p-5"
+      className="lab-glass [overflow-wrap:anywhere] rounded-2xl p-4 sm:p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
         <div className="flex items-center gap-2">
           <FileQuestion className="h-4 w-4 text-accent" />
           <div>
             <h2 className="text-base font-semibold text-ink">
-              University Question Bank &amp; Worked Solutions
+              University questions &amp; worked solutions
             </h2>
             <p className="text-xs text-ink-muted">
-              Click any question title below to expand the complete statement, step-by-step solution, and final answer.
+              Choose a question to see each step and the final answer.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function QuestionBank({ groups, onLaunchExample }: QuestionBankProps) {
                     className={`rounded-lg border transition-colors ${
                       isOpen
                         ? 'border-accent/50 bg-canvas'
-                        : 'border-border-subtle bg-canvas/60 hover:border-border-strong'
+                        : 'border-border-subtle bg-surface hover:border-border-strong hover:bg-canvas'
                     }`}
                   >
                     <button
@@ -115,74 +115,7 @@ export function QuestionBank({ groups, onLaunchExample }: QuestionBankProps) {
                     </button>
 
                     {isOpen && (
-                      <div className="space-y-3 border-t border-border-subtle bg-surface px-4 py-3.5 text-sm">
-                        {/* Complete Question Statement */}
-                        <div>
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                            Question Statement
-                          </div>
-                          <p className="mt-1 font-medium text-ink">{item.questionStatement}</p>
-                        </div>
-
-                        {item.isPlaceholder ? (
-                          <div className="rounded-md border border-warn/40 bg-warn-soft p-3 text-xs text-warn">
-                            <strong>Worked Solution Pending:</strong> A complete worked solution has not yet been provided for this question in the reference material.
-                          </div>
-                        ) : (
-                          <>
-                            {/* Step-by-Step Worked Solution */}
-                            <div>
-                              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                                <BookOpen className="h-3.5 w-3.5 text-accent" />
-                                Worked Solution &amp; Explanation
-                              </div>
-                              <ol className="mt-1.5 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                                {item.solutionSteps.map((step, idx) => (
-                                  <li key={idx}>{step}</li>
-                                ))}
-                              </ol>
-                            </div>
-
-                            {item.formalSolution && (
-                              <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-canvas p-3 font-mono text-xs text-ink">
-                                {item.formalSolution}
-                              </pre>
-                            )}
-
-                            {item.diagramOrTable && (
-                              <div>
-                                <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                                  Transition Table / Computational Trace / Diagram
-                                </div>
-                                <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-canvas p-3 font-mono text-xs text-ink">
-                                  {item.diagramOrTable}
-                                </pre>
-                              </div>
-                            )}
-
-                            {/* Final Answer */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accept/30 bg-accept-soft px-3 py-2">
-                              <div className="flex items-start gap-2 text-xs text-accept sm:text-sm">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                <div>
-                                  <strong>Final Answer:</strong> {item.finalAnswer}
-                                </div>
-                              </div>
-
-                              {item.launchConfig && onLaunchExample && (
-                                <button
-                                  type="button"
-                                  onClick={() => onLaunchExample(item.launchConfig!)}
-                                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
-                                >
-                                  <Play className="h-3.5 w-3.5" />
-                                  {item.launchConfig.autoPlay ? 'Play in Simulator' : 'Open in Simulator'}
-                                </button>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
+                      <QuestionAnswer item={item} group={group} onLaunchExample={onLaunchExample} />
                     )}
                   </div>
                 );
@@ -192,5 +125,91 @@ export function QuestionBank({ groups, onLaunchExample }: QuestionBankProps) {
         ))}
       </div>
     </section>
+  );
+}
+
+export function QuestionAnswer({ item, group, onLaunchExample }: {
+  item: QuestionBankItem;
+  group: QuestionBankGroup;
+  onLaunchExample?: QuestionBankProps['onLaunchExample'];
+}) {
+  return (
+    <div className="space-y-3 border-t border-border-subtle bg-surface px-4 py-3.5 text-sm">
+      {/* Complete Question Statement */}
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          Question Statement
+        </div>
+        <p className="mt-1 font-medium text-ink">{item.questionStatement}</p>
+      </div>
+
+      {item.isPlaceholder ? (
+        <div className="rounded-md border border-warn/40 bg-warn-soft p-3 text-xs text-warn">
+          <strong>Worked Solution Pending:</strong> A complete worked solution has not yet been provided for this question in the reference material.
+        </div>
+      ) : (
+        <>
+          {/* Step-by-Step Worked Solution */}
+          <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              <BookOpen className="h-3.5 w-3.5 text-accent" />
+              Worked Solution &amp; Explanation
+            </div>
+            <ol className="mt-1.5 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+              {item.solutionSteps.map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ol>
+          </div>
+
+          {item.formalSolution && (
+            <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-canvas p-3 font-mono text-xs text-ink">
+              {item.formalSolution}
+            </pre>
+          )}
+
+          {group.WorkedExample && item.launchConfig?.presetId ? (
+            <group.WorkedExample config={item.launchConfig} />
+          ) : null}
+
+          {item.diagramOrTable && group.WorkedExample && item.launchConfig?.presetId ? (
+            <details className="text-xs text-ink-secondary">
+              <summary className="cursor-pointer font-medium text-accent">Plain text for copying</summary>
+              <pre className="mt-2 whitespace-pre-wrap font-mono">{item.diagramOrTable}</pre>
+            </details>
+          ) : item.diagramOrTable && (
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Transition Table / Computational Trace / Diagram
+              </div>
+              <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border-subtle bg-canvas p-3 font-mono text-xs text-ink">
+                {item.diagramOrTable}
+              </pre>
+            </div>
+          )}
+
+          {/* Final Answer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accept/30 bg-accept-soft px-3 py-2">
+            <div className="flex items-start gap-2 text-xs text-accept sm:text-sm">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <strong>Final Answer:</strong> {item.finalAnswer}
+              </div>
+            </div>
+
+            {item.launchConfig && onLaunchExample && (
+              <button
+                type="button"
+                onClick={() => onLaunchExample(item.launchConfig!)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
+              >
+                <Play className="h-3.5 w-3.5" />
+                {item.launchConfig.autoPlay ? 'Play in Simulator' : 'Open in Simulator'}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }

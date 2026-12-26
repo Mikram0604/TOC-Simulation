@@ -1,25 +1,18 @@
+import { TMClassSolution, PCPClassSolution } from '../components/ClassSolutions';
 import type { QuestionBankGroup } from '@/shared/types';
 import { runTuringMachine, TM_PRESETS } from '../engine/turingMachine';
 
-// Derive the table and the entire ID trace from the same rules as the lab.
+// Derive the plain-text ID trace from the same rules as the lab.
 function workedTrace(presetId: string, input: string) {
   const machine = TM_PRESETS.find((preset) => preset.id === presetId)!;
   const { steps } = runTuringMachine(machine, input);
-  const rows = machine.transitions.map(({ fromState, readSymbol, nextState, writeSymbol, move }) =>
-    `  ${fromState}    ${readSymbol}    ${nextState}    ${writeSymbol}    ${move}`,
-  );
-  return [
-    'State Read Next Write Move', ...rows,
-    'Missing rule outside F → reject.',
-    '',
-    `Trace for ${input || 'ε'} (${steps.length - 1} moves)`,
-    steps.map((step) => step.instantaneousDescription).join(' ⊢ '),
-  ].join('\n');
+  return steps.map(step => step.instantaneousDescription).join(' ⊢ ');
 }
 
 export const EXP1_QUESTION_BANK: QuestionBankGroup[] = [
   {
     id: 'm5-qb-tm-construction',
+    WorkedExample: TMClassSolution,
     heading: 'Turing Machine Construction',
     description:
       'Questions adapted from Module 5 notes, followed by practice problems. Exam sessions are those listed in the notes.',
@@ -38,9 +31,6 @@ export const EXP1_QUESTION_BANK: QuestionBankGroup[] = [
           'Final Verification: When q₀ reads Y instead of 0, all 0s are matched; transition to q₃ and scan right across Ys until blank B, then enter accepting state qf.',
           'Since the machine enters accepting state qf on blank B after processing all paired symbols, the string 0011 is accepted.',
         ],
-        formalSolution:
-          'M = (Q, Σ, Γ, δ, q₀, B, F)\n' +
-          'Q = { q₀, q₁, q₂, q₃, qf },   Σ = { 0, 1 },   Γ = { 0, 1, X, Y, B },   F = { qf }',
         diagramOrTable: workedTrace('tm-0n1n', '0011'),
         finalAnswer: '0011 reaches accepting state qf ∈ F and is ACCEPTED by the Turing Machine.',
         launchConfig: { presetId: 'tm-0n1n', input: '0011', autoPlay: true },
@@ -59,12 +49,6 @@ export const EXP1_QUESTION_BANK: QuestionBankGroup[] = [
           'q₂ skips remaining 1s and Zs, converts the first unmarked 2 → Z, and enters q₃ to rewind left back to X (then steps right into q₀).',
           'When q₀ encounters Y, all 0s have been paired; q₄ scans past all remaining Ys and Zs and transitions to qf upon reaching blank B.',
         ],
-        formalSolution:
-          'δ(q₀,0)=(q₁,X,R)   δ(q₀,Y)=(q₄,Y,R)\n' +
-          'δ(q₁,0)=(q₁,0,R)   δ(q₁,Y)=(q₁,Y,R)   δ(q₁,1)=(q₂,Y,R)\n' +
-          'δ(q₂,1)=(q₂,1,R)   δ(q₂,Z)=(q₂,Z,R)   δ(q₂,2)=(q₃,Z,L)\n' +
-          'δ(q₃,Z/1/Y/0)=(q₃,Z/1/Y/0,L)   δ(q₃,X)=(q₀,X,R)\n' +
-          'δ(q₄,Y)=(q₄,Y,R)   δ(q₄,Z)=(q₄,Z,R)   δ(q₄,B)=(qf,B,S)',
         diagramOrTable: workedTrace('tm-0n1n2n', '000111222'),
         finalAnswer: '000111222 halts in accepting state qf ∈ F and is ACCEPTED.',
         launchConfig: { presetId: 'tm-0n1n2n', input: '000111222', autoPlay: true },
@@ -133,23 +117,26 @@ export const EXP1_QUESTION_BANK: QuestionBankGroup[] = [
       },
       {
         id: 'qb-palindrome-ab',
-        questionNumber: 'Practice',
-        title: 'Design a TM for Palindromes over { a, b }',
+        questionNumber: 'Palindrome',
+        title: 'L = { w ∈ {a,b}* | w = wᴿ } · Verify abbbba',
+        marks: '12 Marks',
+        examSessions: ['Dec 2024/Jan 2025'],
         questionStatement:
-          'Design a Turing machine to accept palindromes over the alphabet Σ = { a, b }.',
+          'Design a Turing machine for palindromes over Σ = { a, b }. Draw the transition diagram and show the moves for abbbba.',
         solutionSteps: [
-          'In q₀, if the tape is blank B (empty string or all outer pairs erased), transition directly to qf (Accept).',
-          'Otherwise read the leftmost symbol (a or b), overwrite it with B, remember it in state q₁ (saw a) or q₂ (saw b), and scan right to the trailing blank B.',
-          'Step left one cell into q₃ (expecting a or B) or q₄ (expecting b or B). On B, the erased symbol was the center, so accept. On the expected symbol, erase it and rewind in q₅ to repeat. Reject on the opposite symbol.',
+          'In q₀, accept on B for the empty input or on X when all pairs have been marked.',
+          'Replace the leftmost remaining letter with X. Use q₁ to remember a or q₂ to remember b. Scan right until the first X or B, then move left.',
+          'In q₃ check for a. In q₄ check for b. An unexpected letter rejects. On X, the letter just marked was the single middle symbol, so accept.',
+          'Mark a matching right endpoint with X. Rewind in q₅ to the X on the left, then move right into q₀ to begin the next pass.',
         ],
-        diagramOrTable: workedTrace('tm-palindrome', 'ababa'),
-        finalAnswer: 'Accepts ε, single symbols a/b, and all even/odd palindromes such as abba and ababa.',
-        launchConfig: { presetId: 'tm-palindrome', input: 'ababa', autoPlay: true },
+        diagramOrTable: workedTrace('tm-palindrome', 'abbbba'),
+        finalAnswer: 'abbbba → XbbbbX → XXbbXX → XXXXXX. The machine reaches qf and accepts.',
+        launchConfig: { presetId: 'tm-palindrome', input: 'abbbba', autoPlay: true },
       },
       {
         id: 'qb-contains-001',
         questionNumber: 'Practice',
-        title: 'Design a TM for strings over { 0, 1 } containing substring 001',
+        title: 'L = {0,1}*001{0,1}* · Verify 10010',
         questionStatement:
           'Design a Turing machine that accepts all strings over { 0, 1 } containing the substring 001.',
         solutionSteps: [
@@ -298,6 +285,7 @@ export const EXP3_QUESTION_BANK: QuestionBankGroup[] = [
   },
   {
     id: 'm5-qb-pcp',
+    WorkedExample: PCPClassSolution,
     heading: 'Post Correspondence Problem (PCP)',
     description:
       'Q-5(i) and six domino examples from the course notes. Choose Play in Simulator to follow a sequence.',
@@ -400,6 +388,7 @@ export const EXP3_QUESTION_BANK: QuestionBankGroup[] = [
         questionStatement:
           'Determine whether the PCP instance A = { 100, 0, 1 }, B = { 1, 100, 00 } has a solution.',
         solutionSteps: [
+          'The attempt (1, 3, 2, 2, 1) on page 12 gives unequal strings. This rules out that sequence alone. Try a different third tile.',
           'Start with Domino 1 (100 / 1) — top is ahead by "00".',
           'Choosing Domino 2 next creates a mismatch ("1000" vs "1100"), so append Domino 3 (1 / 00) → top "1001", bottom "100" (top ahead by "1").',
           'One way to keep the prefixes compatible is to continue with: Domino 1 → Domino 1 → Domino 3 → Domino 2 → Domino 2.',

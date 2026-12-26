@@ -1,16 +1,6 @@
-import {
-  AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  FlaskConical,
-  History,
-  Layers,
-  Lock,
-  RotateCcw,
-} from 'lucide-react';
 import { useState } from 'react';
+import { AlertTriangle, ArrowRight, History, Lock, Play, RotateCcw } from 'lucide-react';
+import { ExperimentList } from './ModulePage';
 import type { LabRoute } from '@/app/router';
 import type { ModuleDefinition, ModuleId, RecentExperimentEntry } from '@/shared/types';
 
@@ -21,8 +11,8 @@ interface DashboardProps {
   totalExperimentsCount: number;
   hasProgressData: boolean;
   storageError: string | null;
-  isCompleted: (moduleId: ModuleId, experimentId: string) => boolean;
   onResetProgress: () => void;
+  isCompleted: (moduleId: ModuleId, experimentId: string) => boolean;
   onNavigate: (route: LabRoute) => void;
 }
 
@@ -33,19 +23,19 @@ export function Dashboard({
   totalExperimentsCount,
   hasProgressData,
   storageError,
-  isCompleted,
   onResetProgress,
+  isCompleted,
   onNavigate,
 }: DashboardProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
-
-  const progressPercent =
-    totalExperimentsCount > 0
-      ? Math.min(100, Math.max(0, Math.round((completedCount / totalExperimentsCount) * 100)))
-      : 0;
+  const progressPercent = totalExperimentsCount ? Math.round(100 * completedCount / totalExperimentsCount) : 0;
+  const ready = modules.filter(m => m.status === 'implemented' && m.experiments.length);
+  const upcoming = modules.filter(m => m.status === 'placeholder');
+  const labs = ready.flatMap(m => m.experiments.map(exp => ({ moduleId: m.id, experimentId: exp.id })));
+  const next = labs.find(lab => !isCompleted(lab.moduleId, lab.experimentId)) ?? labs[0];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[1140px] space-y-8">
       {storageError && (
         <div
           role="status"
@@ -58,252 +48,157 @@ export function Dashboard({
           </span>
         </div>
       )}
-
-      {/* Hero / Introduction */}
-      <section className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-7">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="max-w-3xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent">
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              Interactive Virtual Laboratory
-            </span>
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              Theory of Computation — Virtual Lab
-            </h1>
-            <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-              An interactive simulation laboratory for Theory of Computation. Step through formal
-              machine executions, inspect tape and state transitions, test custom inputs, and
-              verify results against textbook definitions.
-            </p>
-          </div>
-
-          {/* Overall Progress Card */}
-          <div className="min-w-[230px] rounded-lg border border-border-subtle bg-canvas p-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary">
-              <span>Lab Completion</span>
-              <span className="font-mono text-ink">{progressPercent}%</span>
+      <section className="lab-glass lab-panel flex items-center justify-between gap-4 p-6 sm:p-8 lg:px-10">
+        <div className="min-w-0">
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-[.16em] text-ink-secondary">Virtual laboratory</p>
+          <h1 className="lab-title">Theory of Computation</h1>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-ink-secondary sm:text-base">
+            {next?.moduleId === 'module-5' && next.experimentId === 'exp-1-turing-machine'
+              ? 'Does 0011 have a group of 0s followed by just as many 1s? Watch a machine check one pair at a time.'
+              : 'Choose an experiment, try an input and follow each decision the machine makes.'}
+          </p>
+          {next && (
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <button type="button" onClick={() => onNavigate({ kind: 'experiment', ...next })}
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover">
+                <Play className="h-4 w-4 fill-current" />
+                {completedCount === totalExperimentsCount ? 'Review first lab' : completedCount ? 'Start next lab' : 'Start first lab'}
+              </button>
+              <div className="text-sm font-medium text-ink-secondary">
+                {completedCount} of {totalExperimentsCount} labs complete
+                <div role="progressbar" aria-label="Overall lab completion"
+                  aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}
+                  className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${progressPercent}%` }} />
+                </div>
+              </div>
             </div>
-            <div
-              role="progressbar"
-              aria-label="Overall lab completion"
-              aria-valuenow={progressPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-all"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <p className="mt-2 text-xs text-ink-muted">
-              {completedCount} of {totalExperimentsCount} available experiments completed
-            </p>
-            {hasProgressData && (
-              <div className="mt-3 border-t border-border-subtle pt-2.5">
-                {!confirmingReset ? (
+          )}
+          {hasProgressData && (
+            <div className="mt-3 border-t border-border-subtle pt-2.5">
+              {!confirmingReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-reject"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset progress
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-ink-secondary">Clear saved data?</span>
                   <button
                     type="button"
-                    onClick={() => setConfirmingReset(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-reject"
+                    onClick={() => {
+                      onResetProgress();
+                      setConfirmingReset(false);
+                    }}
+                    className="rounded bg-reject px-2 py-0.5 font-semibold text-accent-fg hover:opacity-90"
                   >
-                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    Reset progress
+                    Confirm
                   </button>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="text-ink-secondary">Clear saved data?</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onResetProgress();
-                        setConfirmingReset(false);
-                      }}
-                      className="rounded bg-reject px-2 py-0.5 font-semibold text-accent-fg hover:opacity-90"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingReset(false)}
-                      className="rounded border border-border-strong bg-surface px-2 py-0.5 font-medium text-ink-secondary hover:bg-elevated"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className="rounded border border-border-strong bg-surface px-2 py-0.5 font-medium text-ink-secondary hover:bg-elevated"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
+        <TapeIllustration />
       </section>
 
-      {/* Recently Accessed Experiments */}
-      {recentExperiments.length > 0 && (
-        <section className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <History className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-ink">Recently Accessed Experiments</h2>
+      {ready.map(mod => (
+        <section key={mod.id} className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-ink-secondary">Module {mod.number}</p>
+              <h2 className="text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{mod.title}</h2>
+            </div>
+            <button type="button" onClick={() => onNavigate({ kind: 'module', moduleId: mod.id })}
+              className="lab-glass inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
+              {mod.id === 'module-5' ? 'Module theory' : 'Module overview'} <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {recentExperiments.map((entry) => (
-              <button
-                key={`${entry.moduleId}:${entry.experimentId}`}
-                type="button"
-                onClick={() =>
-                  onNavigate({
-                    kind: 'experiment',
-                    moduleId: entry.moduleId,
-                    experimentId: entry.experimentId,
-                  })
-                }
-                className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-elevated"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-medium text-ink-muted">{entry.moduleTitle}</div>
-                  <div className="text-xs font-semibold text-ink">{entry.title}</div>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <ExperimentList module={mod} onNavigate={onNavigate} isCompleted={isCompleted} />
+        </section>
+      ))}
+
+      {recentExperiments.length > 0 && (
+        <section>
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <History className="h-4 w-4 text-ink-muted" /> Recently opened
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {recentExperiments.map(entry => (
+              <button key={entry.moduleId + entry.experimentId} type="button"
+                onClick={() => onNavigate({ kind: 'experiment', moduleId: entry.moduleId, experimentId: entry.experimentId })}
+                className="lab-glass rounded-xl px-4 py-3 text-left text-sm font-medium text-ink-secondary hover:text-ink">
+                {entry.moduleTitle} · {entry.title}
               </button>
             ))}
           </div>
         </section>
       )}
 
-      {/* Five Module Cards */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-accent" />
-            <h2 className="text-base font-semibold text-ink">Course Syllabus Modules</h2>
-          </div>
-          <span className="text-xs text-ink-muted">5 Syllabus Modules</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {modules.map((mod) => {
-            const modCompleted = mod.experiments.filter((exp) =>
-              isCompleted(mod.id, exp.id),
-            ).length;
-            const isReady = mod.status === 'implemented';
-            const cardTitle = isReady ? mod.title : `Module ${mod.number}`;
-            const cardDescription = isReady
-              ? mod.description
-              : `Syllabus topics and interactive experiments for Module ${mod.number} are coming soon.`;
-
-            return (
-              <article
-                key={mod.id}
-                className={`flex flex-col justify-between rounded-xl border bg-surface p-5 transition-colors ${
-                  isReady ? 'border-border-strong' : 'border-border-subtle'
-                }`}
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-accent">
-                      Module {mod.number}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {mod.syllabusHours !== undefined && mod.syllabusHours > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded bg-elevated px-2 py-0.5 text-[11px] text-ink-secondary">
-                          <Clock className="h-3 w-3" />
-                          {mod.syllabusHours} Hours
-                        </span>
-                      )}
-                      {isReady ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-2.5 py-0.5 text-[11px] font-semibold text-accept">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Active ({modCompleted}/{mod.experiments.length})
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                          <Lock className="h-3 w-3" />
-                          Coming Soon
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <h3 className="mt-2 text-lg font-bold text-ink">{cardTitle}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                    {cardDescription}
-                  </p>
-
-                  {mod.textbookSections && mod.textbookSections.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      <BookOpen className="h-3.5 w-3.5 text-ink-muted" />
-                      <span className="text-[11px] font-medium text-ink-muted">Textbook Sec:</span>
-                      {mod.textbookSections.map((sec) => (
-                        <span
-                          key={sec}
-                          className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink-secondary"
-                        >
-                          {sec}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {mod.experiments.length > 0 && (
-                    <div className="mt-4 space-y-1.5 border-t border-border-subtle pt-3">
-                      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                        Experiments
-                      </div>
-                      {mod.experiments.map((exp) => {
-                        const done = isCompleted(mod.id, exp.id);
-                        return (
-                          <button
-                            key={exp.id}
-                            type="button"
-                            onClick={() =>
-                              onNavigate({
-                                kind: 'experiment',
-                                moduleId: mod.id,
-                                experimentId: exp.id,
-                              })
-                            }
-                            className="flex w-full items-center justify-between gap-2 rounded-md border border-border-subtle bg-canvas px-3 py-2 text-left text-xs transition-colors hover:border-accent hover:bg-accent-soft/40"
-                          >
-                            <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-                              {done ? (
-                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accept" />
-                              ) : (
-                                <FlaskConical className="h-3.5 w-3.5 shrink-0 text-accent" />
-                              )}
-                              <span>
-                                Exp {exp.number}: {exp.title}
-                              </span>
-                            </span>
-                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
-                  <span className="text-[11px] text-ink-muted">
-                    Owner: <strong className="text-ink-secondary">{mod.owner ?? 'Unassigned'}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ kind: 'module', moduleId: mod.id })}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      isReady
-                        ? 'bg-accent text-accent-fg hover:bg-accent-hover'
-                        : 'border border-border-strong bg-canvas text-ink-secondary hover:bg-elevated'
-                    }`}
-                  >
-                    <span>{isReady ? 'Open Module' : 'View Module'}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      {upcoming.length > 0 && (
+        <section className="grid grid-cols-2 items-center gap-2 border-t border-border-subtle pt-4 text-sm text-ink-secondary sm:flex sm:flex-wrap sm:gap-4">
+          <h2 className="col-span-2 mr-1 font-semibold text-ink">Coming soon</h2>
+          {upcoming.map(mod => (
+            <button type="button" key={mod.id} onClick={() => onNavigate({ kind: 'module', moduleId: mod.id })}
+              className="flex min-h-10 items-center gap-2 rounded-full px-3 py-2 hover:bg-surface hover:text-ink">
+              <Lock className="h-3.5 w-3.5" /> Module {mod.number}
+            </button>
+          ))}
+        </section>
+      )}
     </div>
+  );
+}
+
+// First move of the paired-symbol machine with input 0011.
+function TapeIllustration() {
+  return (
+    <svg viewBox="0 0 354 192" aria-hidden="true" className="hidden w-[38%] max-w-[410px] shrink-0 font-mono md:block">
+      <defs>
+        <linearGradient id="tile" x1="0" y1="0" x2=".3" y2="1">
+          <stop stopColor="white" />
+          <stop offset=".72" stopColor="#eae7e5" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <linearGradient id="tape-head" x1="0" y1="0" x2=".6" y2="1">
+          <stop stopColor="#ffe79c" />
+          <stop offset=".6" stopColor="#ffbf48" />
+          <stop offset="1" stopColor="#ffdd87" />
+        </linearGradient>
+        <pattern id="lab-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="1" className="fill-accent opacity-10" />
+        </pattern>
+      </defs>
+      <rect width="354" height="192" fill="url(#lab-dots)" />
+      <g className="stroke-accent" strokeWidth="2" fill="none">
+        <path d="M80 48 H119 m-6 -5 6 5 -6 5 M151 69 V97 m-5 -5 5 5 5 -5" />
+        <path d="M169 48 H265 Q280 48 280 63 V82" strokeDasharray="4 5" opacity=".4" />
+      </g>
+      <circle cx="54" cy="48" r="22" className="stroke-accent fill-surface" strokeWidth="2" />
+      <circle cx="151" cy="48" r="22" className="fill-accent" />
+      <g textAnchor="middle" fontSize="17" fontWeight="600">
+        <text x="54" y="54" className="fill-accent">q₀</text>
+        <text x="151" y="54" className="fill-surface">q₁</text>
+        {['B', 'X', '0', '1', '1', 'B'].map((symbol, index) => (
+          <g key={index} className="drop-shadow-md" transform={`translate(${23 + index * 52} 104)`}>
+            <rect width="48" height="54" rx="10" fill={index === 2 ? 'url(#tape-head)' : 'url(#tile)'}
+              stroke={index === 2 ? '#c27906' : '#b9b5b1'} />
+            <rect x="1.5" y="1.5" width="45" height="51" rx="9" fill="none" stroke="white" opacity=".85" />
+            <text x="24" y="34" fontSize="21" className={symbol === 'B' ? 'fill-ink-muted' : index < 3 ? 'fill-accent' : 'fill-ink'}>{symbol}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
   );
 }

@@ -14,7 +14,7 @@ export const module5: ModuleDefinition = {
   title: 'Turing Machines & Undecidability',
   shortTitle: 'Turing Machines & Undecidability',
   description:
-    'Introduction to Turing Machines (problems computers cannot solve), TM formal model, extensions (Multi-Tape, NTM, LBA), and undecidability (Recursive & Recursively Enumerable languages, Halting Problem, and Post Correspondence Problem).',
+    'Start with a machine that pairs 0s and 1s. Then compare different machines and explore why some questions have no general algorithm.',
   syllabusHours: 10,
   textbookSections: ['8.1', '8.2', '8.4', '9.1', '9.2'],
   topics: [
@@ -30,8 +30,7 @@ export const module5: ModuleDefinition = {
       id: 'exp-1-turing-machine',
       number: 1,
       title: 'Interactive Turing Machine Simulator',
-      subtitle:
-        'Execute and inspect 7-tuple Turing machines for 0ⁿ1ⁿ, aⁿbⁿ, 0ⁿ1ⁿ2ⁿ, aⁿbⁿcⁿ, and palindromes with live tape & ID traces.',
+      subtitle: 'Follow a moving tape head and see why a machine accepts or rejects an input.',
       estimatedMinutes: 20,
       syllabusRefs: ['8.1', '8.2'],
       aim: 'To study the formal 7-tuple Turing Machine model and observe step-by-step tape mutations, head movements, state transitions, and Instantaneous Descriptions (IDs) on syllabus languages.',
@@ -43,6 +42,7 @@ export const module5: ModuleDefinition = {
       ],
       theory: [
         {
+          topic: 'decidable',
           heading: 'Problems That Computers Cannot Solve (Hopcroft 8.1)',
           body: 'Before studying how Turing Machines compute, Hopcroft Section 8.1 demonstrates why some well-defined problems have no algorithmic solution at all—establishing the theoretical limits of computation.',
           bullets: [
@@ -51,6 +51,7 @@ export const module5: ModuleDefinition = {
           ],
         },
         {
+          topic: 'tm',
           heading: 'Working of the Basic Turing Machine',
           body: 'A basic Turing Machine acts as a Finite Control connected to a Read/Write (R/W) head moving over an infinite tape divided into cells. Each cell stores one symbol from tape alphabet Γ, with unused cells containing blank B.',
           bullets: [
@@ -68,12 +69,14 @@ export const module5: ModuleDefinition = {
             '  Accept      Reject',
         },
         {
+          topic: 'tm',
           heading: 'Formal Definition of a Turing Machine (Hopcroft 8.2)',
           body: 'A deterministic single-tape Turing Machine consists of a finite control, an infinite tape divided into cells, and a read/write head capable of moving Left (L), Right (R), or Staying (S).',
           formalBlock:
             'M = (Q, Σ, Γ, δ, q₀, B, F)\n• Q : Finite non-empty set of states\n• Σ : Input alphabet (Σ ⊆ Γ \\ {B})\n• Γ : Tape alphabet (includes blank symbol B)\n• δ : Q × Γ → Q × Γ × {L, R, S} (partial transition function)\n• q₀ ∈ Q : Initial state\n• B ∈ Γ : Blank symbol\n• F ⊆ Q : Set of accepting (final) states',
         },
         {
+          topic: 'tm',
           heading: 'Language Acceptability & Steps to Design a Turing Machine',
           body: 'The language accepted by a Turing Machine M = (Q, Σ, Γ, δ, q₀, B, F) is the set of all input strings w ∈ Σ* that drive M from its initial configuration to at least one accepting state q_f ∈ F:',
           bullets: [
@@ -87,6 +90,7 @@ export const module5: ModuleDefinition = {
             'L(M) = { w ∈ Σ* | q₀w ⊢* α q_f β for some q_f ∈ F and α, β ∈ Γ* }',
         },
         {
+          topic: 'tm',
           heading: 'Instantaneous Description (ID) & Acceptance',
           body: 'An ID captures the complete snapshot of the machine at any step: the non-blank tape contents, current state, and head position. A move is denoted using the turnstile symbol ⊢.',
           bullets: [
@@ -97,78 +101,19 @@ export const module5: ModuleDefinition = {
         },
       ],
       procedure: [
-        'Select one of the predefined machine presets (start with L = {0ⁿ1ⁿ | n ≥ 1}).',
-        'Test the default accepted input (e.g., 0011), then test a rejected input (e.g., 001 or 10) and empty input (ε).',
-        'Use Next, Prev, or Run with Speed controls to watch the R/W head, active state diagram node, and highlighted transition rule.',
-        'Inspect the Instantaneous Description (⊢) move history and verify it matches hand-traced exam moves.',
-        'Test a custom input string containing valid or invalid symbols to observe how the predefined machine handles each case.',
+        'Open Turing Machine, select the first question. Start with L = { 0ⁿ1ⁿ | n ≥ 1 } and leave 0011 in the input box.',
+        'Choose Next step. The first 0 changes to X. Follow the amber cell to see where the head reads next.',
+        'Choose Run to watch the remaining moves. Use Pause and Back to revisit a move and check the highlighted rule in the diagram and table.',
+        'Try 001 and then the empty input (ε). What is missing in each case? Try a symbol outside the input alphabet.',
+        'Compare the move history with your own trace. Each line shows one configuration of the machine, called an instantaneous description.',
       ],
       observations: [
         'A Turing Machine can overwrite input symbols with auxiliary tape markers (X, Y, Z ∈ Γ \\ Σ) to track progress across passes.',
         'Rejection occurs deterministically when δ(q, X) is undefined for the current state and scanned symbol.',
         'Every transition step preserves a finite non-blank tape representation inside the Instantaneous Description.',
       ],
-      pretest: [
-        {
-          id: 'm5-e1-pre-1',
-          question: 'Which component in M = (Q, Σ, Γ, δ, q₀, B, F) contains the blank symbol B?',
-          options: ['Only Σ', 'Γ (the tape alphabet)', 'Only F', 'Neither Σ nor Γ'],
-          correctIndex: 1,
-          explanation:
-            'The blank symbol B belongs to the tape alphabet Γ and is excluded from the input alphabet Σ.',
-        },
-        {
-          id: 'm5-e1-pre-2',
-          question: 'For L = {0ⁿ1ⁿ | n ≥ 1}, what should the TM do on empty input ε?',
-          options: ['Accept immediately', 'Loop forever', 'Reject', 'Write 01 and accept'],
-          correctIndex: 2,
-          explanation:
-            'Because the language specifies n ≥ 1, the empty string (n = 0) is not in L and must be rejected.',
-        },
-        {
-          id: 'm5-e1-pre-3',
-          question: 'What does an undefined transition δ(q, a) cause in this deterministic TM model?',
-          options: [
-            'The machine jumps back to q₀',
-            'The machine halts and rejects (if q ∉ F)',
-            'The head moves right without changing state',
-            'The symbol is deleted automatically',
-          ],
-          correctIndex: 1,
-          explanation:
-            'When no transition is defined for the current (state, symbol) pair in a non-accepting state, the TM halts and rejects the input.',
-        },
-      ],
-      posttest: [
-        {
-          id: 'm5-e1-post-1',
-          question:
-            'In the standard marking TM for L = {0ⁿ1ⁿ2ⁿ | n ≥ 1}, why does state q₀ transition to q₄ upon reading Y?',
-          options: [
-            'All 0s have been converted to X, so it begins verifying only Ys and Zs remain',
-            'It detected an extra 2 at the start',
-            'It is rewinding back to the left blank',
-            'It immediately accepts without checking Zs',
-          ],
-          correctIndex: 0,
-          explanation:
-            'When q₀ sees Y instead of 0, every 0 has been matched; q₄ then scans across remaining Y and Z symbols to ensure no unmarked 1 or 2 remains before seeing B.',
-        },
-        {
-          id: 'm5-e1-post-2',
-          question:
-            'Why can a Turing Machine recognize L = {aⁿbⁿcⁿ | n ≥ 1} even though a Pushdown Automaton cannot?',
-          options: [
-            'A TM has two-way R/W tape memory instead of a single LIFO stack',
-            'A TM has infinitely many states in Q',
-            'A TM skips reading the middle b symbols',
-            'A TM only accepts finite languages',
-          ],
-          correctIndex: 0,
-          explanation:
-            'A TM marks one a, one b and one c per pass. The language is not context-free, so no single-stack PDA recognizes it.',
-        },
-      ],
+      pretest: [],
+      posttest: [],
       questionBank: EXP1_QUESTION_BANK,
       SimulationComponent: Exp1TuringMachineSim,
     },
@@ -176,8 +121,7 @@ export const module5: ModuleDefinition = {
       id: 'exp-3-extensions',
       number: 2,
       title: 'Extensions to Basic Turing Machines',
-      subtitle:
-        'Compare Multi-Tape TMs (O(n) vs O(n²)), Non-Deterministic TM computation trees, and Linear Bounded Automata (LBA).',
+      subtitle: 'Compare two tapes, explore branching choices and try a tape with limited space.',
       estimatedMinutes: 20,
       syllabusRefs: ['8.4'],
       aim: 'To investigate standard extensions of the Turing Machine—Multi-Tape TMs, Non-Deterministic TMs (NTM), and Linear Bounded Automata (LBA)—comparing their behavior, time efficiency, and computational power.',
@@ -188,6 +132,7 @@ export const module5: ModuleDefinition = {
       ],
       theory: [
         {
+          topic: 'multi',
           heading: 'Multitape Turing Machine — Definition, Move, Diagram & Equivalence',
           body: 'A k-tape Turing Machine extends the basic model with k infinite tapes and k independent Read/Write heads controlled by a single Finite Control. Initially, tape 1 holds the input w while tapes 2 through k contain blanks B.',
           bullets: [
@@ -204,6 +149,7 @@ export const module5: ModuleDefinition = {
             '        Finite control',
         },
         {
+          topic: 'ntm',
           heading: 'Non-Deterministic Turing Machine — 7-Tuple, Set-Valued δ, Acceptance & Equivalence',
           body: 'A Non-Deterministic Turing Machine (NTM) has the same 7-tuple structure M = (Q, Σ, Γ, δ, q₀, B, F) as a DTM, except that its transition function returns a finite set of possible moves rather than at most one move.',
           bullets: [
@@ -217,6 +163,7 @@ export const module5: ModuleDefinition = {
             'w ∈ L(M) ⇔ ∃ finite move sequence q₀w ⊢* α q_f β with q_f ∈ F',
         },
         {
+          topic: 'lba',
           heading: 'Linear Bounded Automaton (LBA) — Formal Definition & Short Note',
           body: 'A Linear Bounded Automaton (LBA) is a restricted Non-Deterministic Turing Machine whose tape length is bounded by a linear function of the input length n (specifically restricted between two special end markers).',
           bullets: [
@@ -231,6 +178,7 @@ export const module5: ModuleDefinition = {
             'Total Configurations ≤ |Q| · |Γ|^(n+2) · (n + 2)  ⇒  Halting & Membership are Decidable',
         },
         {
+          topic: 'multi',
           heading: 'Multi-Tape, NTM & LBA Equivalence Summary (Hopcroft 8.4)',
           body: 'Neither adding multiple tapes nor allowing non-deterministic transitions increases the set of languages a TM can recognize—every Multi-Tape TM and every NTM can be simulated by a basic deterministic 1-Tape TM.',
           bullets: [
@@ -241,7 +189,7 @@ export const module5: ModuleDefinition = {
         },
       ],
       procedure: [
-        'In "Multi-Tape TM", run 000111 and compare the 2-Tape step count against the 1-Tape TM step count.',
+        'Under Turing Machine → Extensions, select the multitape question. Run 000111 and compare the 2-Tape step count against the 1-Tape TM step count.',
         'In "Non-Deterministic TM", test aababa and filter BFS depths to observe simultaneous branches until one accepts.',
         'In "Linear Bounded Automaton", step through aabbcc and inspect the finite configuration bound formula.',
       ],
@@ -250,49 +198,8 @@ export const module5: ModuleDefinition = {
         'An NTM accepts whenever any single computation path reaches qf, even if other branches reject.',
         'Restricting tape length to n+2 bounds total configurations, making LBA halting decidable.',
       ],
-      pretest: [
-        {
-          id: 'm5-e3-pre-1',
-          question: 'Which statement accurately compares a Multi-Tape TM to a basic Single-Tape TM?',
-          options: [
-            'Multi-Tape TMs recognize strictly more languages',
-            'They recognize the exact same class of languages, though Multi-Tape TMs can be faster',
-            'Single-Tape TMs are always faster than Multi-Tape TMs',
-            'Multi-Tape TMs cannot recognize regular languages',
-          ],
-          correctIndex: 1,
-          explanation:
-            'Multi-Tape TMs and Single-Tape TMs are computationally equivalent (same RE language class), though Multi-Tape TMs reduce time complexity (e.g., O(n²) to O(n)).',
-        },
-        {
-          id: 'm5-e3-pre-2',
-          question: 'Which class of languages is recognized by Linear Bounded Automata (LBAs)?',
-          options: [
-            'Only Regular Languages',
-            'Context-Sensitive Languages (Type-1)',
-            'All Recursively Enumerable Languages',
-            'Only Finite Languages',
-          ],
-          correctIndex: 1,
-          explanation:
-            'LBAs sit strictly between PDAs and unrestricted TMs, recognizing the Context-Sensitive Languages.',
-        },
-      ],
-      posttest: [
-        {
-          id: 'm5-e3-post-1',
-          question: 'Why is the halting problem decidable for LBAs but undecidable for general Turing Machines?',
-          options: [
-            'Because an LBA has a bounded tape of length n+2, yielding only finitely many possible configurations',
-            'Because LBAs do not have transitions',
-            'Because LBAs can only move right',
-            'Because LBAs use infinitely many tapes',
-          ],
-          correctIndex: 0,
-          explanation:
-            'With finite states |Q|, finite tape alphabet |Γ|, and tape length n+2, an LBA has at most |Q|·|Γ|^(n+2)·(n+2) configurations; any longer run must repeat a configuration and loop.',
-        },
-      ],
+      pretest: [],
+      posttest: [],
       questionBank: EXP2_QUESTION_BANK,
       SimulationComponent: Exp3ExtensionsSim,
     },
@@ -300,8 +207,7 @@ export const module5: ModuleDefinition = {
       id: 'exp-4-undecidability',
       number: 3,
       title: 'Undecidability & Post Correspondence Problem',
-      subtitle:
-        'Explore the Post Correspondence Problem (PCP) dominoes, Halting Problem contradiction, and decidable vs. RE languages.',
+      subtitle: 'Match strings with dominoes and explore the limits of what a computer can decide.',
       estimatedMinutes: 25,
       syllabusRefs: ['9.1', '9.2'],
       aim: 'To explore decidability, recursive enumerability, the Halting Problem contradiction, and the Post Correspondence Problem (PCP) using interactive models.',
@@ -312,6 +218,7 @@ export const module5: ModuleDefinition = {
       ],
       theory: [
         {
+          topic: 'recursive',
           heading: 'Coding a Turing Machine as a Binary String (Hopcroft 9.1)',
           body: 'To treat Turing Machines themselves as inputs to other Turing Machines (such as the Universal TM U), Hopcroft Section 9.1 encodes every TM M over alphabet {0, 1} as a binary string. Different orderings of the same rules may give different codes.',
           bullets: [
@@ -324,6 +231,7 @@ export const module5: ModuleDefinition = {
             'Code(M) = C₁ 11 C₂ 11 … 11 Cᵣ   ⇒   Enumeration M₁, M₂, M₃, … over {0, 1}*',
         },
         {
+          topic: 'recursive',
           heading: 'Recursive vs. Recursively Enumerable Languages & The Two Complement Theorems (Hopcroft 9.2)',
           body: 'A language L is Recursively Enumerable (RE / semi-decidable) if a TM halts and accepts every w ∈ L (it may halt-reject or loop forever when w ∉ L). L is Recursive (decidable) if a TM halts on every input, accepting w ∈ L and rejecting w ∉ L.',
           bullets: [
@@ -332,6 +240,7 @@ export const module5: ModuleDefinition = {
           ],
         },
         {
+          topic: 'decidable',
           heading: 'The Universal Language L_u and Why It Is Undecidable (Hopcroft 9.2)',
           body: 'The Universal Language L_u = { ⟨M, w⟩ | M is a TM code and M accepts w } is recognized by the Universal Turing Machine U, which decodes ⟨M⟩ and simulates M step-by-step on w.',
           bullets: [
@@ -342,6 +251,7 @@ export const module5: ModuleDefinition = {
             'L_u = { ⟨M, w⟩ | M accepts w }  ∈  RE \\ Recursive',
         },
         {
+          topic: 'halting',
           heading: 'Short Notes: Halting Problem, Undecidability & Post Correspondence Problem (Emil Post, 1946)',
           body: 'An undecidable problem is a decision problem for which no algorithm (TM) can exist that halts with the correct YES/NO answer on every possible input.',
           bullets: [
@@ -352,57 +262,16 @@ export const module5: ModuleDefinition = {
         },
       ],
       procedure: [
-        'In the PCP Workbench tab, select each of the 6 question bank instances and try building matching domino sequences manually.',
-        'Run "Bounded Search (depth ≤ 10)" and note how valid prefixes are checked. Then find Problem 5’s 7-domino solution and compare it with Problem 6. Prove that each tile in Problem 6 increases the length difference.',
-        'Switch to "Halting Problem & Decidability" and toggle HM(IM, IM) between YES and NO to trace the resulting contradiction, then review the Decidable vs. RE reference cards.',
+        'Under PCP → Dominoes, select a puzzle. Select dominoes one at a time to make the top and bottom strings identical. Try all six puzzles.',
+        'Choose “Find a match” to search sequences up to 10 tiles long. Watch how the search checks prefixes. Then find Problem 5’s 7-domino solution and compare it with Problem 6. Prove that each tile in Problem 6 increases the length difference.',
+        'Open the halting problem under PCP → Undecidability and toggle HM(IM, IM) between YES and NO to trace the resulting contradiction, then review the Decidable vs. RE reference cards.',
       ],
       observations: [
         'A finite bounded search can verify a PCP solution when one exists within depth D, but cannot prove non-existence in general because PCP is undecidable.',
         'Self-referential inversion IM(IM) makes any total halting decider HM logically impossible.',
       ],
-      pretest: [
-        {
-          id: 'm5-e4-pre-1',
-          question: 'How can a recognizer for an RE language behave on a string outside the language?',
-          options: [
-            'It must always halt and reject',
-            'It may either halt and reject OR run forever in an infinite loop',
-            'It always halts and accepts',
-            'It modifies its own alphabet',
-          ],
-          correctIndex: 1,
-          explanation:
-            'A recognizer for an RE language is guaranteed to halt and accept strings in L, but may loop forever on strings not in L.',
-        },
-      ],
-      posttest: [
-        {
-          id: 'm5-e4-post-1',
-          question: 'Why does a bounded-depth BFS solver NOT contradict the undecidability of PCP?',
-          options: [
-            'Because bounded search only checks sequences up to depth D and cannot decide arbitrarily long solutions or all non-matching instances',
-            'Because PCP is actually decidable in O(n) time',
-            'Because BFS ignores the bottom list B',
-            'Because dominoes can only be used once',
-          ],
-          correctIndex: 0,
-          explanation:
-            'Undecidability means no single algorithm halts with a correct YES/NO answer on ALL arbitrary inputs; a bounded search only explores finite depth D.',
-        },
-        {
-          id: 'm5-e4-post-2',
-          question: 'In the Halting Problem proof, if HM(IM, IM) returns NO, what does IM(IM) do?',
-          options: [
-            'Loops forever',
-            'Halts immediately, contradicting HM’s prediction',
-            'Asks the user for another input',
-            'Outputs YES and loops',
-          ],
-          correctIndex: 1,
-          explanation:
-            'IM is defined to do the exact opposite of HM: if HM says NO (will not halt), IM halts immediately—contradicting HM.',
-        },
-      ],
+      pretest: [],
+      posttest: [],
       questionBank: EXP3_QUESTION_BANK,
       SimulationComponent: Exp4UndecidabilitySim,
     },

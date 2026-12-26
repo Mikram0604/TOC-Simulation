@@ -35,7 +35,7 @@ export function Navbar({
             onClick={onToggleSidebar}
             aria-expanded={isMobileOpen}
             aria-controls="mobile-lab-sidebar"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
+            className="lab-menu inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
             aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             title={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
@@ -46,7 +46,7 @@ export function Navbar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:inline-flex"
+            className="lab-collapse hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:inline-flex"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!isCollapsed}
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -61,7 +61,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigate({ kind: 'dashboard' })}
-            className="flex min-w-0 items-center gap-2 text-left"
+            className="lab-brand flex shrink-0 items-center gap-2 text-left"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-fg">
               <Cpu className="h-4 w-4" />
@@ -131,7 +131,7 @@ export function Navbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-md border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary">
+          <div className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary sm:flex">
             <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>
               <span className="hidden sm:inline">Progress: </span>
@@ -140,6 +140,10 @@ export function Navbar({
               </strong>
             </span>
           </div>
+          <button type="button" aria-label="Home" onClick={() => onNavigate({ kind: 'dashboard' })}
+            className="rounded-lg p-2 text-ink-secondary hover:bg-elevated md:hidden">
+            <Home className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </header>

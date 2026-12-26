@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, GitBranch, Layers, Play, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, GitBranch, Layers, ShieldCheck, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SimulationControls } from '@/components/SimulationControls';
 import { useStepPlayer } from '@/shared/hooks/useStepPlayer';
@@ -11,6 +11,8 @@ type ExtensionMode = 'multitape' | 'ntm' | 'lba';
 export function Exp3ExtensionsSim({
   onComplete,
   launchRequest,
+  isActive = true,
+  fixedProblem = false,
 }: SimulationComponentProps) {
   const [mode, setMode] = useState<ExtensionMode>('multitape');
   const [multiInput, setMultiInput] = useState('000111');
@@ -36,6 +38,9 @@ export function Exp3ExtensionsSim({
     onReachEnd: onComplete,
   });
   const [showAllDepths, setShowAllDepths] = useState(false);
+  const visibleNodes = ntmResult.nodes.filter(node => showAllDepths || node.depth <= ntmPlayer.stepIndex);
+  const ntmDecided = showAllDepths || ntmPlayer.stepIndex === ntmResult.maxDepth
+    || visibleNodes.some(node => node.status === 'accepted');
 
   /* --- 3. LBA --- */
   const lbaResult = useMemo(() => runLBAanbncn(lbaInput), [lbaInput]);
@@ -46,6 +51,14 @@ export function Exp3ExtensionsSim({
   const lbaStep = lbaResult.steps[lbaPlayer.stepIndex];
   const lbaAtEnd =
     lbaResult.steps.length > 0 && lbaPlayer.stepIndex === lbaResult.steps.length - 1;
+
+  useEffect(() => {
+    if (!isActive) {
+      multiPlayer.pause();
+      ntmPlayer.pause();
+      lbaPlayer.pause();
+    }
+  }, [isActive, multiPlayer.pause, ntmPlayer.pause, lbaPlayer.pause]);
 
   useEffect(() => {
     if (mode !== 'ntm') ntmPlayer.pause();
@@ -83,6 +96,8 @@ export function Exp3ExtensionsSim({
     const targetMode = launchRequest.mode as ExtensionMode;
     if (targetMode !== 'multitape' && targetMode !== 'ntm' && targetMode !== 'lba') return;
     setMode(targetMode);
+    // A link from theory selects a model without replacing a student's input.
+    if (launchRequest.input === undefined && !launchRequest.autoPlay) return;
     if (targetMode === 'multitape') {
       setMultiInput(launchRequest.input ?? '000111');
     } else if (targetMode === 'ntm') {
@@ -99,67 +114,79 @@ export function Exp3ExtensionsSim({
 
   return (
     <div className="space-y-4">
-      {/* Extension model selector */}
-      <div className="grid gap-2 sm:grid-cols-3">
-        <button
-          type="button"
-          onClick={() => setMode('multitape')}
-          className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
-            mode === 'multitape'
-              ? 'border-accent bg-accent-soft text-ink'
-              : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
-          }`}
-        >
-          <Layers className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div>
-            <div className="text-xs font-bold text-ink">1. Multi-Tape TM</div>
-            <div className="text-[11px] text-ink-muted">2-Tape O(n) vs 1-Tape O(n²)</div>
-          </div>
-        </button>
+      {!fixedProblem && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            aria-pressed={mode === 'multitape'}
+            onClick={() => setMode('multitape')}
+            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
+              mode === 'multitape'
+                ? 'border-accent bg-accent-soft text-ink'
+                : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
+            }`}
+          >
+            <Layers className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div>
+              <div className="text-sm font-semibold text-ink">1. Multi-Tape TM</div>
+              <div className="text-xs text-ink-muted">Copy and compare symbols</div>
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setMode('ntm')}
-          className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
-            mode === 'ntm'
-              ? 'border-accent bg-accent-soft text-ink'
-              : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
-          }`}
-        >
-          <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div>
-            <div className="text-xs font-bold text-ink">2. Non-Deterministic TM</div>
-            <div className="text-[11px] text-ink-muted">BFS Computation Tree Explorer</div>
-          </div>
-        </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'ntm'}
+            onClick={() => setMode('ntm')}
+            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
+              mode === 'ntm'
+                ? 'border-accent bg-accent-soft text-ink'
+                : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
+            }`}
+          >
+            <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div>
+              <div className="text-sm font-semibold text-ink">2. Non-Deterministic TM</div>
+              <div className="text-xs text-ink-muted">Follow more than one path</div>
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setMode('lba')}
-          className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
-            mode === 'lba'
-              ? 'border-accent bg-accent-soft text-ink'
-              : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
-          }`}
-        >
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div>
-            <div className="text-xs font-bold text-ink">3. Linear Bounded Automaton</div>
-            <div className="text-[11px] text-ink-muted">Finite Tape [¢ ... $] · CSL</div>
-          </div>
-        </button>
-      </div>
+          <button
+            type="button"
+            aria-pressed={mode === 'lba'}
+            onClick={() => setMode('lba')}
+            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
+              mode === 'lba'
+                ? 'border-accent bg-accent-soft text-ink'
+                : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
+            }`}
+          >
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div>
+              <div className="text-sm font-semibold text-ink">3. Linear Bounded Automaton</div>
+              <div className="text-xs text-ink-muted">Work within a fixed space</div>
+            </div>
+          </button>
+        </div>
+      )}
 
+      <p className="text-sm leading-relaxed text-ink-secondary">
+        {mode === 'multitape'
+          ? 'Choose Next step to copy a 0 onto the second tape. When the first 1 appears, watch the second head turn back to check for a matching 0.'
+          : mode === 'ntm'
+            ? 'Can you find aba in the input? Each time the machine reads an a, it can start checking for aba or keep looking. Next step shows the next set of choices.'
+            : 'Try aabbcc. Each pass marks one a, one b and one c. The head must stay between the two end markers, ¢ and $.'}
+      </p>
       {/* Mode 1: Multi-Tape TM */}
       {mode === 'multitape' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-canvas p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
-                Input for 2-Tape L = {'{'}0ⁿ1ⁿ | n ≥ 1{'}'}
+              <label className="mb-1 block text-sm font-semibold text-ink-secondary">
+                Input string · L = {'{'}0ⁿ1ⁿ | n ≥ 1{'}'}
               </label>
               <input
                 type="text"
+                aria-label="Input string"
                 maxLength={30}
                 value={multiInput}
                 onChange={(e) => {
@@ -193,6 +220,55 @@ export function Exp3ExtensionsSim({
             </div>
           ) : (
             <>
+              <SimulationControls
+                stepIndex={multiPlayer.stepIndex}
+                totalSteps={multiResult.steps.length}
+                isPlaying={multiPlayer.isPlaying}
+                speed={multiPlayer.speed}
+                onPrev={multiPlayer.prev}
+                onNext={multiPlayer.next}
+                onTogglePlay={multiPlayer.togglePlay}
+                onReset={multiPlayer.reset}
+                onChangeSpeed={multiPlayer.setSpeed}
+                onJumpTo={multiPlayer.jumpTo}
+              />
+
+              {multiStep && (
+                <div className="space-y-3">
+                  <TapeView
+                    label="Tape 1 · Input"
+                    tape={multiStep.tape1}
+                    headIndex={multiStep.head1}
+                    currentState={multiStep.state}
+                  />
+                  <TapeView
+                    label="Tape 2 · Copy of the 0s"
+                    tape={multiStep.tape2}
+                    headIndex={multiStep.head2}
+                    currentState={multiStep.state}
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-3">
+                    <div>
+                      <div className="font-mono text-xs text-accent">{multiStep.ruleLabel}</div>
+                      <p className="mt-1 text-sm text-ink">{multiStep.explanation}</p>
+                    </div>
+                    {multiAtEnd && multiResult.outcome === 'step_limit' && (
+                      <span className="text-xs font-semibold text-warn">STEP LIMIT</span>
+                    )}
+                    {multiAtEnd && multiResult.outcome === 'accepted' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-3 py-1 text-xs font-bold text-accept">
+                        <CheckCircle2 className="h-4 w-4" /> ACCEPTED
+                      </span>
+                    )}
+                    {multiAtEnd && multiResult.outcome === 'rejected' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-reject-soft px-3 py-1 text-xs font-bold text-reject">
+                        <XCircle className="h-4 w-4" /> REJECTED
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
               {/* Equivalence & Complexity Comparison */}
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-border-subtle bg-canvas p-3">
@@ -225,56 +301,6 @@ export function Exp3ExtensionsSim({
                   </div>
                 </div>
               </div>
-
-              <SimulationControls
-                stepIndex={multiPlayer.stepIndex}
-                totalSteps={multiResult.steps.length}
-                isPlaying={multiPlayer.isPlaying}
-                speed={multiPlayer.speed}
-                onPrev={multiPlayer.prev}
-                onNext={multiPlayer.next}
-                onTogglePlay={multiPlayer.togglePlay}
-                onReset={multiPlayer.reset}
-                onChangeSpeed={multiPlayer.setSpeed}
-                onJumpTo={multiPlayer.jumpTo}
-              />
-
-              {multiStep && (
-                <div className="space-y-3">
-                  <TapeView
-                    label="Tape 1 (Input Stream — Independent Head 1)"
-                    tape={multiStep.tape1}
-                    headIndex={multiStep.head1}
-                    currentState={multiStep.state}
-                  />
-                  <TapeView
-                    label="Tape 2 (Scratch Memory — Independent Head 2)"
-                    tape={multiStep.tape2}
-                    headIndex={multiStep.head2}
-                    currentState={multiStep.state}
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-3">
-                    <div>
-                      <div className="font-mono text-xs text-accent">{multiStep.ruleLabel}</div>
-                      <p className="mt-1 text-sm text-ink">{multiStep.explanation}</p>
-                    </div>
-                    {multiAtEnd && multiResult.outcome === 'step_limit' && (
-                      <span className="text-xs font-semibold text-warn">STEP LIMIT</span>
-                    )}
-                    {multiAtEnd && multiResult.outcome === 'accepted' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-3 py-1 text-xs font-bold text-accept">
-                        <CheckCircle2 className="h-4 w-4" /> ACCEPTED
-                      </span>
-                    )}
-                    {multiAtEnd && multiResult.outcome === 'rejected' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-reject-soft px-3 py-1 text-xs font-bold text-reject">
-                        <XCircle className="h-4 w-4" /> REJECTED
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -283,14 +309,15 @@ export function Exp3ExtensionsSim({
       {/* Mode 2: Non-Deterministic TM Computation Tree */}
       {mode === 'ntm' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-canvas p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
-                NTM Language: L = {'{'}w ∈ {'{'}a,b{'}'}* | w contains "aba"{'}'} (Guess-and-Verify)
+              <label className="mb-1 block text-sm font-semibold text-ink-secondary">
+                Input string · L = {'{a,b}*aba{a,b}*'}
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label="Input string"
                   maxLength={30}
                   value={ntmInput}
                   onChange={(e) => {
@@ -300,18 +327,6 @@ export function Exp3ExtensionsSim({
                   }}
                   className="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm"
                 />
-                <button
-                  type="button"
-                  disabled={ntmResult.maxDepth === 0}
-                  onClick={() => {
-                    setShowAllDepths(false);
-                    setPendingAutoPlayMode('ntm');
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Play BFS</span>
-                </button>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -369,37 +384,39 @@ export function Exp3ExtensionsSim({
 
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-3">
                 <div className="text-xs text-ink-secondary">
-                  An NTM accepts if <strong>at least one branch</strong> in its computation tree reaches{' '}
-                  <span className="font-mono font-semibold text-ink">qf</span>. Stepping through BFS levels 0 → {ntmResult.maxDepth} shows how a DTM explores all non-deterministic branches level-by-level.
+                  The machine accepts as soon as <strong>one path</strong> reaches{' '}
+                  <span className="font-mono font-semibold text-ink">qf</span>. Each step explores one level of the tree. This is called breadth-first search (BFS).
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                    ntmResult.outcome === 'accepted'
-                      ? 'bg-accept-soft text-accept'
-                      : ntmResult.outcome === 'step_limit'
-                        ? 'bg-warn-soft text-warn'
-                        : 'bg-reject-soft text-reject'
-                  }`}
-                >
-                  {ntmResult.outcome === 'accepted' ? (
-                    <>
-                      <CheckCircle2 className="h-4 w-4" /> ACCEPTED (at least 1 branch accepts)
-                    </>
-                  ) : ntmResult.outcome === 'step_limit' ? (
-                    <>
-                      <AlertTriangle className="h-4 w-4" /> Search limit reached
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="h-4 w-4" /> REJECTED (all branches failed)
-                    </>
-                  )}
-                </span>
+                {ntmDecided && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                      ntmResult.outcome === 'accepted'
+                        ? 'bg-accept-soft text-accept'
+                        : ntmResult.outcome === 'step_limit'
+                          ? 'bg-warn-soft text-warn'
+                          : 'bg-reject-soft text-reject'
+                    }`}
+                  >
+                    {ntmResult.outcome === 'accepted' ? (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" /> ACCEPTED (at least 1 branch accepts)
+                      </>
+                    ) : ntmResult.outcome === 'step_limit' ? (
+                      <>
+                        <AlertTriangle className="h-4 w-4" /> Search limit reached
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-4 w-4" /> REJECTED (all branches failed)
+                      </>
+                    )}
+                  </span>
+                )}
               </div>
 
               {/* BFS Depth Filter */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-ink-muted">Inspect BFS Depth:</span>
+                <span className="text-xs font-semibold text-ink-muted">Show up to level</span>
                 <button
                   type="button"
                   onClick={() => { ntmPlayer.pause(); setShowAllDepths(true); }}
@@ -431,9 +448,7 @@ export function Exp3ExtensionsSim({
               </div>
 
               <div className="grid gap-2 sm:grid-cols-2">
-                {ntmResult.nodes
-                  .filter((n) => (showAllDepths ? true : n.depth <= ntmPlayer.stepIndex))
-                  .map((node) => {
+                {visibleNodes.map((node) => {
                     const isCurrentFrontier = !showAllDepths && node.depth === ntmPlayer.stepIndex;
                     return (
                       <div
@@ -470,13 +485,14 @@ export function Exp3ExtensionsSim({
       {/* Mode 3: Linear Bounded Automaton (LBA) */}
       {mode === 'lba' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-elevated/50 p-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border-subtle bg-canvas p-3">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
-                LBA Input for Context-Sensitive L = {'{'}aⁿbⁿcⁿ | n ≥ 1{'}'}
+              <label className="mb-1 block text-sm font-semibold text-ink-secondary">
+                Input string · L = {'{'}aⁿbⁿcⁿ | n ≥ 1{'}'}
               </label>
               <input
                 type="text"
+                aria-label="Input string"
                 maxLength={30}
                 value={lbaInput}
                 onChange={(e) => {
@@ -510,13 +526,6 @@ export function Exp3ExtensionsSim({
             </div>
           ) : (
             <>
-              <div className="rounded-lg border border-border-subtle bg-canvas p-3 text-xs text-ink-secondary">
-                <strong className="text-ink">Decidability Property of LBA:</strong> Because the tape is strictly bounded between{' '}
-                <span className="font-mono font-bold text-warn">¢</span> and{' '}
-                <span className="font-mono font-bold text-warn">$</span> ({lbaResult.tapeLength} cells), there are at most{' '}
-                <span className="font-mono text-ink">{lbaResult.configBoundFormula}</span>. Therefore, membership and halting are <strong>decidable</strong> for LBAs!
-              </div>
-
               <SimulationControls
                 stepIndex={lbaPlayer.stepIndex}
                 totalSteps={lbaResult.steps.length}
@@ -533,7 +542,7 @@ export function Exp3ExtensionsSim({
               {lbaStep && (
                 <div className="space-y-3">
                   <TapeView
-                    label="Linear Bounded Tape (Strict Boundaries ¢ ... $)"
+                    label="Bounded tape"
                     tape={lbaStep.tape}
                     headIndex={lbaStep.headIndex}
                     currentState={lbaStep.state}
@@ -557,6 +566,12 @@ export function Exp3ExtensionsSim({
                   </div>
                 </div>
               )}
+              <div className="rounded-lg border border-border-subtle bg-canvas p-3 text-xs text-ink-secondary">
+                <strong className="text-ink">Decidability Property of LBA:</strong> Because the tape is strictly bounded between{' '}
+                <span className="font-mono font-bold text-warn">¢</span> and{' '}
+                <span className="font-mono font-bold text-warn">$</span> ({lbaResult.tapeLength} cells), there are at most{' '}
+                <span className="font-mono text-ink">{lbaResult.configBoundFormula}</span>. Therefore, membership and halting are <strong>decidable</strong> for LBAs!
+              </div>
             </>
           )}
         </div>

@@ -180,7 +180,7 @@ export function Sidebar({
   const renderExpandedContent = (showMobileHeader: boolean) => (
     <div className="flex h-full flex-col bg-surface">
       {showMobileHeader && (
-        <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3 md:hidden">
+        <div className="lab-drawer-header flex items-center justify-between border-b border-border-subtle px-4 py-3 md:hidden">
           <span className="text-sm font-semibold text-ink">Lab Navigation</span>
           <button
             ref={closeButtonRef}
@@ -218,7 +218,7 @@ export function Sidebar({
             const isActiveModule = activeModuleId === mod.id;
             const isExpanded = Boolean(expanded[mod.id]);
             const hasExperiments = mod.experiments.length > 0;
-            const listId = `sidebar-module-${mod.id}-experiments`;
+            const listId = `${showMobileHeader ? 'mobile-' : ''}sidebar-module-${mod.id}-experiments`;
             const displayTitle =
               mod.status === 'placeholder' ? `Module ${mod.number}` : mod.shortTitle;
 
@@ -271,7 +271,7 @@ export function Sidebar({
                         type="button"
                         onClick={() => toggleModuleExpand(mod.id)}
                         aria-expanded={isExpanded}
-                        aria-controls={hasExperiments ? listId : undefined}
+                        aria-controls={hasExperiments && isExpanded ? listId : undefined}
                         className="rounded p-1 text-ink-muted hover:bg-muted hover:text-ink"
                         aria-label={`Toggle Module ${mod.number} experiments`}
                       >
@@ -287,7 +287,7 @@ export function Sidebar({
 
                 {hasExperiments && isExpanded && (
                   <div
-                    id={showMobileHeader ? `mobile-${listId}` : listId}
+                    id={listId}
                     className="ml-4 mt-1 space-y-0.5 border-l border-border-subtle pl-2.5"
                   >
                     {mod.experiments.map((exp) => {
@@ -328,7 +328,7 @@ export function Sidebar({
                               className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-75"
                             />
                           )}
-                          <span className="line-clamp-2">
+                          <span className="min-w-0">
                             {exp.number}. {exp.title}
                           </span>
                         </button>
@@ -445,7 +445,7 @@ export function Sidebar({
       {/* Tablet & Desktop collapsible sidebar */}
       <aside
         aria-label="Course navigation"
-        className={`lab-print-hidden sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 self-start overflow-x-hidden border-r border-border-subtle bg-surface transition-[width] duration-200 ease-in-out md:block ${
+        className={`lab-rail lab-print-hidden sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 self-start overflow-x-hidden border-r border-border-subtle bg-surface transition-[width] duration-200 ease-in-out md:block ${
           isCollapsed ? 'w-16' : 'w-72'
         }`}
       >
@@ -539,7 +539,7 @@ export function Sidebar({
 
       {/* Mobile drawer */}
       {isOpen && (
-        <div className="lab-print-hidden fixed inset-0 z-40 flex md:hidden">
+        <div className="lab-drawer lab-print-hidden fixed inset-0 z-40 flex md:hidden">
           <div
             className="fixed inset-0 bg-ink/40 transition-opacity"
             onClick={onClose}

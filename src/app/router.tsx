@@ -4,7 +4,7 @@ import type { ModuleId } from '@/shared/types';
 export type LabRoute =
   | { kind: 'dashboard' }
   | { kind: 'module'; moduleId: ModuleId }
-  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string }
+  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string; problemId?: string }
   | { kind: 'not-found'; raw: string };
 
 const VALID_MODULES = new Set<ModuleId>([
@@ -17,6 +17,8 @@ const VALID_MODULES = new Set<ModuleId>([
 
 // Module 2 uses an optional 3rd segment for lesson deep links (e.g. #/module-2/re-to-fa/machine-1).
 const MODULE_2_LESSON_SLUG = /^[a-z]+-\d+$/;
+
+const MODULE_5_PROBLEM = /^(?:own-)?qb-[a-z0-9-]+$/;
 
 function normalizeHash(hash: string): string {
   const trimmed = hash.trim();
@@ -61,6 +63,9 @@ export function parseHashRoute(hash: string): LabRoute {
     } catch {
       return { kind: 'dashboard' };
     }
+    if (maybeModule === 'module-5' && MODULE_5_PROBLEM.test(subSlug)) {
+      return { kind: 'experiment', moduleId: maybeModule, experimentId, problemId: subSlug };
+    }
     if (maybeModule !== 'module-2' || !MODULE_2_LESSON_SLUG.test(subSlug)) {
       return { kind: 'not-found', raw: cleaned };
     }
@@ -81,7 +86,7 @@ export function buildHashUrl(route: LabRoute): string {
     case 'module':
       return `#/${route.moduleId}`;
     case 'experiment':
-      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}`;
+      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}${route.moduleId === 'module-5' && route.problemId ? `/${encodeURIComponent(route.problemId)}` : ''}`;
   }
 }
 
