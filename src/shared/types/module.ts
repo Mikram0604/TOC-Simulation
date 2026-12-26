@@ -13,6 +13,7 @@ export interface QuizQuestion {
 }
 
 export interface TheorySection {
+  topic?: string;
   heading: string;
   body: string;
   bullets?: string[];
@@ -47,6 +48,7 @@ export interface QuestionBankItem {
 }
 
 export interface QuestionBankGroup {
+  WorkedExample?: ComponentType<{ config: QuestionBankLaunchConfig }>;
   id: string;
   heading: string;
   description?: string;
@@ -54,6 +56,10 @@ export interface QuestionBankGroup {
 }
 
 export interface SimulationComponentProps {
+  /** Pause playback when a student switches to another section. */
+  isActive?: boolean;
+  /** Keep the active machine or domino set tied to the open question. */
+  fixedProblem?: boolean;
   onComplete?: () => void;
   launchRequest?: SimulationLaunchRequest | null;
 }

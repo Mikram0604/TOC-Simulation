@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  FlaskConical,
-  Lock,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, Lock } from 'lucide-react';
 import type { LabRoute } from '@/app/router';
 import type { ModuleDefinition, ModuleId } from '@/shared/types';
 
@@ -16,153 +8,81 @@ interface ModulePageProps {
   onNavigate: (route: LabRoute) => void;
 }
 
-export function ModulePage({ module, isCompleted, onNavigate }: ModulePageProps) {
-  const isComingSoon = module.status === 'placeholder' || module.experiments.length === 0;
-  const pageTitle = module.status === 'placeholder' ? `Module ${module.number}` : module.title;
-  const pageDescription =
-    module.status === 'placeholder'
-      ? `Syllabus topics and interactive experiments for Module ${module.number} are coming soon.`
-      : module.description;
-
+export function ExperimentList({ module, isCompleted, onNavigate }: ModulePageProps) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-6">
-        <button
-          type="button"
-          onClick={() => onNavigate({ kind: 'dashboard' })}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Dashboard
-        </button>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-accent">
-            Module {module.number}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {module.syllabusHours && (
-              <span className="inline-flex items-center gap-1 rounded bg-elevated px-2.5 py-1 text-xs text-ink-secondary">
-                <Clock className="h-3.5 w-3.5" />
-                {module.syllabusHours} Hours
+    <ol className="space-y-3">
+      {module.experiments.map((exp) => {
+        const done = isCompleted(module.id, exp.id);
+        return (
+          <li key={exp.id}>
+            <button
+              type="button"
+              onClick={() => onNavigate({ kind: 'experiment', moduleId: module.id, experimentId: exp.id })}
+              className="lab-glass group flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.25rem] p-4 text-left transition-colors sm:gap-x-5 sm:p-5 sm:px-6"
+            >
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl font-serif text-base font-semibold sm:h-12 sm:w-12 ${done ? 'bg-accept-soft text-accept' : 'bg-accent-soft text-accent group-hover:bg-surface'}`}>
+                {done ? <CheckCircle2 className="h-5 w-5" /> : String(exp.number).padStart(2, '0')}
               </span>
-            )}
-            <span className="rounded bg-elevated px-2.5 py-1 text-xs text-ink-secondary">
-              Owner: <strong>{module.owner ?? 'Unassigned'}</strong>
-            </span>
-          </div>
-        </div>
-
-        <h1 className="mt-2 text-2xl font-bold text-ink">{pageTitle}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{pageDescription}</p>
-
-        {module.textbookSections && module.textbookSections.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4 text-xs">
-            <BookOpen className="h-4 w-4 text-accent" />
-            <span className="font-semibold text-ink-secondary">Prescribed Textbook Sections:</span>
-            {module.textbookSections.map((sec) => (
-              <span
-                key={sec}
-                className="rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-ink"
-              >
-                {sec}
+              <span className="min-w-0 flex-1 basis-40">
+                <span className="block font-bold leading-snug tracking-tight text-ink sm:text-lg">
+                  <span className="sr-only">Experiment {exp.number}. </span>{exp.title}
+                </span>
+                <span className="mt-1 block text-sm leading-snug text-ink-secondary">{exp.subtitle}</span>
               </span>
-            ))}
-          </div>
-        )}
+              <span className="flex w-full items-center gap-2 pl-14 text-xs text-ink-muted sm:pl-[4.25rem] lg:w-auto lg:pl-0 lg:text-sm">
+                <Clock className="h-3.5 w-3.5" /> {exp.estimatedMinutes} min
+                <span className="ml-auto flex items-center justify-end gap-2 font-semibold text-ink lg:ml-4 lg:min-w-24">
+                  {done ? 'Review' : 'Open lab'} <ArrowRight className="h-4 w-4" />
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
-        {module.topics.length > 0 && (
-          <div className="mt-4 border-t border-border-subtle pt-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              Syllabus Coverage
-            </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-secondary">
-              {module.topics.map((topic, idx) => (
-                <li key={idx}>{topic}</li>
-              ))}
-            </ul>
-          </div>
+export function ModulePage({ module, isCompleted, onNavigate }: ModulePageProps) {
+  const available = module.status === 'implemented' && module.experiments.length > 0;
+  return (
+    <div className="mx-auto max-w-[1140px] space-y-6">
+      <button type="button" onClick={() => onNavigate({ kind: 'dashboard' })}
+        className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+        <ArrowLeft className="h-4 w-4" /> Dashboard
+      </button>
+      <div className="lab-glass lab-panel p-6 sm:p-10">
+        <div className="mb-3 text-[11px] font-bold uppercase tracking-[.16em] text-ink-secondary">Module {module.number}</div>
+        <h1 className="lab-title">{available ? module.title : 'Coming soon'}</h1>
+        <p className="mt-3 max-w-3xl leading-relaxed text-ink-secondary">
+          {available ? module.description : 'The experiments for this module are still being prepared.'}
+        </p>
+        {!available && (
+          <p className="mt-5 flex items-center gap-2 text-sm text-ink-muted">
+            <Lock className="h-4 w-4 shrink-0" /> Visit the dashboard to find available experiments.
+          </p>
         )}
       </div>
-
-      {isComingSoon ? (
-        <div className="rounded-xl border border-dashed border-border-strong bg-surface p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-elevated text-ink-muted">
-            <Lock className="h-6 w-6" />
-          </div>
-          <h2 className="mt-3 text-lg font-semibold text-ink">
-            Module {module.number} Coming Soon
-          </h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm text-ink-secondary">
-            Interactive experiments and study materials for Module {module.number} have not been
-            published yet. Please check back later.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <h2 className="text-base font-semibold text-ink">
-            Interactive Laboratory Experiments ({module.experiments.length})
-          </h2>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {module.experiments.map((exp) => {
-              const done = isCompleted(module.id, exp.id);
-              return (
-                <div
-                  key={exp.id}
-                  className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-accent">
-                        Experiment {exp.number}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {exp.syllabusRefs && exp.syllabusRefs.length > 0 && (
-                          <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                            Sec. {exp.syllabusRefs.join(', ')}
-                          </span>
-                        )}
-                        {done && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accept-soft px-2 py-0.5 text-[11px] font-semibold text-accept">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Done
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <h3 className="mt-2 text-base font-bold text-ink">{exp.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                      {exp.subtitle}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
-                    <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-                      <Clock className="h-3.5 w-3.5" />
-                      ~{exp.estimatedMinutes} min
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onNavigate({
-                          kind: 'experiment',
-                          moduleId: module.id,
-                          experimentId: exp.id,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
-                    >
-                      <FlaskConical className="h-3.5 w-3.5" />
-                      Launch Lab
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      {available && (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold tracking-tight">Experiments</h2>
+            <ExperimentList module={module} isCompleted={isCompleted} onNavigate={onNavigate} />
+          </section>
+          <details className="lab-glass rounded-xl p-4 sm:p-5">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">
+              Syllabus and reading {module.syllabusHours && <span className="ml-2 font-normal text-ink-muted">{module.syllabusHours} hours</span>}
+            </summary>
+            <ul className="my-4 list-disc space-y-2 pl-5 text-sm text-ink-secondary">
+              {module.topics.map(topic => <li key={topic}>{topic}</li>)}
+            </ul>
+            {module.textbookSections?.length && (
+              <p className="flex items-center gap-2 text-sm text-ink-secondary">
+                <BookOpen className="h-4 w-4 shrink-0 text-accent" /> Textbook sections {module.textbookSections.join(', ')}
+              </p>
+            )}
+          </details>
+        </>
       )}
     </div>
   );

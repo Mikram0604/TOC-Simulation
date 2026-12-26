@@ -26,14 +26,14 @@ export function Navbar({
   totalExperimentsCount,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-surface/95 backdrop-blur">
+    <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-surface">
       <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           {/* Mobile drawer toggle */}
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
+            className="lab-menu inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:hidden"
             aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileOpen}
             title={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -45,7 +45,7 @@ export function Navbar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:inline-flex"
+            className="lab-collapse hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-elevated hover:text-ink md:inline-flex"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!isCollapsed}
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -60,7 +60,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigate({ kind: 'dashboard' })}
-            className="flex min-w-0 items-center gap-2 text-left"
+            className="lab-brand flex shrink-0 items-center gap-2 text-left"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-fg">
               <Cpu className="h-4 w-4" />
@@ -99,7 +99,7 @@ export function Navbar({
               <>
                 <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate font-medium text-ink">
-                  Exp {activeExperiment.number}: {activeExperiment.title}
+                  Experiment {activeExperiment.number}
                 </span>
               </>
             )}
@@ -110,19 +110,15 @@ export function Navbar({
           <div className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary sm:flex">
             <BookOpen className="h-3.5 w-3.5 text-accent" />
             <span>
-              Progress:{' '}
+              Labs complete{' '}
               <strong className="font-semibold text-ink">
                 {completedCount}/{totalExperimentsCount}
               </strong>
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate({ kind: 'dashboard' })}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-elevated hover:text-ink"
-          >
-            <Home className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Home</span>
+          <button type="button" aria-label="Home" onClick={() => onNavigate({ kind: 'dashboard' })}
+            className="rounded-lg p-2 text-ink-secondary hover:bg-elevated md:hidden">
+            <Home className="h-5 w-5" />
           </button>
         </div>
       </div>

@@ -27,6 +27,8 @@ type UndecidabilityTab = 'pcp' | 'halting';
 export function Exp4UndecidabilitySim({
   onComplete,
   launchRequest,
+  isActive = true,
+  fixedProblem = false,
 }: SimulationComponentProps) {
   const [tab, setTab] = useState<UndecidabilityTab>('pcp');
 
@@ -37,11 +39,15 @@ export function Exp4UndecidabilitySim({
   );
   const [sequence, setSequence] = useState<number[]>(() => [...PCP_PRESETS[0].demoSequence]);
   const [searchResult, setSearchResult] = useState<ReturnType<typeof boundedSearchPCP> | null>(null);
+  const [editingTiles, setEditingTiles] = useState(false);
   const [newTop, setNewTop] = useState('');
   const [newBottom, setNewBottom] = useState('');
   const [pendingAction, setPendingAction] = useState<'play' | 'end' | null>(null);
 
   const selectedPreset = PCP_PRESETS.find((p) => p.id === selectedPcpId);
+
+  const demoLoaded = selectedPreset && sequence.length === selectedPreset.demoSequence.length
+    && sequence.every((tile, i) => tile === selectedPreset.demoSequence[i]);
 
   const walkthroughSteps = useMemo(
     () => buildPCPWalkthrough(dominoes, sequence),
@@ -76,19 +82,38 @@ export function Exp4UndecidabilitySim({
 
   // Handle Question Bank launch requests
   useEffect(() => {
+    if (!isActive) {
+      pcpPlayer.pause();
+    }
+  }, [isActive, pcpPlayer.pause]);
+
+  useEffect(() => {
     if (!launchRequest) return;
     if (launchRequest.mode === 'pcp' || launchRequest.mode === 'halting') {
       pcpPlayer.pause();
       setTab(launchRequest.mode);
     }
-    if (launchRequest.presetId) {
+    if (launchRequest.mode === 'custom') {
+      setSelectedPcpId('custom');
+      setTab('pcp');
+      setEditingTiles(true);
+      setDominoes([]);
+      setSequence([]);
+      pcpPlayer.reset();
+    } else if (launchRequest.presetId) {
       const found = PCP_PRESETS.find((p) => p.id === launchRequest.presetId);
       if (found) {
+        setEditingTiles(false);
         setSelectedPcpId(found.id);
         setDominoes(found.dominoes.map((d) => ({ ...d })));
         const targetSeq = launchRequest.sequence ?? found.demoSequence;
         setSearchResult(null);
-        loadSequence([...targetSeq], launchRequest.autoPlay ? 'play' : 'end');
+        if (launchRequest.autoPlay) {
+          loadSequence([...targetSeq], 'play');
+        } else {
+          setSequence([...targetSeq]);
+          pcpPlayer.reset();
+        }
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,6 +122,7 @@ export function Exp4UndecidabilitySim({
   const handleSelectPcpPreset = (id: string) => {
     const found = PCP_PRESETS.find((p) => p.id === id);
     if (!found) return;
+    setEditingTiles(false);
     setSelectedPcpId(id);
     setDominoes(found.dominoes.map((d) => ({ ...d })));
     setSequence([...found.demoSequence]);
@@ -148,76 +174,79 @@ export function Exp4UndecidabilitySim({
 
   return (
     <div className="space-y-4 [overflow-wrap:anywhere]">
-      {/* Mode selector */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setTab('pcp')}
-          className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
-            tab === 'pcp'
-              ? 'border-accent bg-accent-soft text-ink'
-              : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
-          }`}
-        >
-          <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div>
-            <div className="text-xs font-bold text-ink">1. Post Correspondence Problem</div>
-            <div className="text-[11px] text-ink-muted">Interactive Dominoes &amp; PCP Examples</div>
-          </div>
-        </button>
+      {!fixedProblem && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setTab('pcp')}
+            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
+              tab === 'pcp'
+                ? 'border-accent bg-accent-soft text-ink'
+                : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
+            }`}
+          >
+            <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div>
+              <div className="text-sm font-semibold text-ink">1. Post Correspondence Problem</div>
+              <div className="text-xs text-ink-muted">Make two strings match</div>
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => { pcpPlayer.pause(); setTab('halting'); }}
-          className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
-            tab === 'halting'
-              ? 'border-accent bg-accent-soft text-ink'
-              : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
-          }`}
-        >
-          <InfinityIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div>
-            <div className="text-xs font-bold text-ink">2. Halting Problem &amp; Decidability</div>
-            <div className="text-[11px] text-ink-muted">HM(P,I) &amp; IM(P) Proof · Decidable vs RE</div>
-          </div>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => { pcpPlayer.pause(); setTab('halting'); }}
+            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
+              tab === 'halting'
+                ? 'border-accent bg-accent-soft text-ink'
+                : 'border-border-subtle bg-canvas text-ink-secondary hover:bg-elevated'
+            }`}
+          >
+            <InfinityIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div>
+              <div className="text-sm font-semibold text-ink">2. Halting Problem &amp; Decidability</div>
+              <div className="text-xs text-ink-muted">Can we predict when a program stops?</div>
+            </div>
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: PCP Workbench */}
       {tab === 'pcp' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-            <div className="md:col-span-6">
-              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
-                Select PCP Instance (Course Notes)
-              </label>
-              <select
-                aria-label="Select PCP Instance"
-                value={selectedPcpId}
-                onChange={(e) => handleSelectPcpPreset(e.target.value)}
-                className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
-              >
-                {!selectedPreset && <option value="custom">Custom dominoes</option>}
-                {PCP_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              {selectedPreset && (
-                <p className="mt-1 text-xs text-ink-muted">
-                  <strong>{selectedPreset.source}:</strong> {selectedPreset.note}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-end gap-2 md:col-span-6">
-              {selectedPreset && <button
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            Each pair shows top / bottom. Match the top and bottom strings using one or more dominoes. You can reuse a domino.
+            {demoLoaded ? ' Press Play to watch an example, or choose a domino to start your own sequence.' : ' Select a domino to add both halves to your strings.'}
+          </p>
+          <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-12">
+            {!fixedProblem && (
+              <div className="lg:col-span-6">
+                <label htmlFor="pcp-preset" className="mb-2 block text-sm font-semibold">
+                  Domino set
+                </label>
+                <select
+                  id="pcp-preset"
+                  value={selectedPcpId}
+                  onChange={(e) => handleSelectPcpPreset(e.target.value)}
+                  className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
+                >
+                  {!selectedPreset && <option value="custom">Custom dominoes</option>}
+                  {PCP_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.source} · {p.dominoes.map(d => d.top + '/' + d.bottom).join(' · ')}
+                    </option>
+                  ))}
+                </select>
+
+              </div>
+            )}
+            <div className={`flex flex-wrap items-end gap-2 ${fixedProblem ? 'lg:col-span-12' : 'lg:col-span-6'}`}>
+              {selectedPreset && !demoLoaded && <button
                 type="button"
                 onClick={() => {
                   setSearchResult(null);
                   loadSequence([...selectedPreset.demoSequence], 'play');
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-accent-fg hover:bg-accent-hover"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-xs font-semibold text-accent hover:bg-accent-soft"
               >
                 <Play className="h-3.5 w-3.5" />
                 {!selectedPreset.hasKnownSolution
@@ -226,11 +255,12 @@ export function Exp4UndecidabilitySim({
               </button>}
               <button
                 type="button"
+                disabled={!dominoes.length}
                 onClick={handleRunBoundedSearch}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-2 text-xs font-semibold text-ink-secondary hover:bg-elevated"
               >
                 <Search className="h-3.5 w-3.5" />
-                Bounded Search (depth ≤ 10)
+                Find a match (up to 10 tiles)
               </button>
               <button
                 type="button"
@@ -249,6 +279,7 @@ export function Exp4UndecidabilitySim({
 
           {/* Step-by-Step Domino Demonstration Controls */}
           <SimulationControls
+            playLabel={demoLoaded ? (selectedPreset?.hasKnownSolution ? 'Play solution' : 'Play attempt') : 'Play'}
             stepIndex={pcpPlayer.stepIndex}
             totalSteps={walkthroughSteps.length}
             isPlaying={pcpPlayer.isPlaying}
@@ -264,20 +295,24 @@ export function Exp4UndecidabilitySim({
           {/* Clickable Domino Tiles */}
           <div className="rounded-lg border border-border-subtle bg-canvas p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Click a Domino (Aᵢ / Bᵢ) to Append to Sequence
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-semibold text-ink">{dominoes.length ? 'Choose a domino' : 'Add your first domino'}</span>
+              {(!fixedProblem || !selectedPreset) && <button type="button" disabled={!dominoes.length} aria-pressed={editingTiles} onClick={() => setEditingTiles(!editingTiles)}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft">
+                {editingTiles ? 'Done editing' : 'Edit dominoes'}
+              </button>}
+            </div>
+            {editingTiles && (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
                 <input
                   type="text"
-                  placeholder="Top Aᵢ"
+                  aria-label="Top string" maxLength={32} placeholder="Top Aᵢ"
                   value={newTop}
                   onChange={(e) => setNewTop(e.target.value)}
                   className="w-20 rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
                 />
                 <input
                   type="text"
-                  placeholder="Bottom Bᵢ"
+                  aria-label="Bottom string" maxLength={32} placeholder="Bottom Bᵢ"
                   value={newBottom}
                   onChange={(e) => setNewBottom(e.target.value)}
                   className="w-20 rounded border border-border-strong bg-surface px-2 py-1 font-mono text-xs"
@@ -290,9 +325,9 @@ export function Exp4UndecidabilitySim({
                   <Plus className="h-3 w-3" /> Add
                 </button>
               </div>
-            </div>
+            )}
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap justify-center gap-2.5">
               {dominoes.map((d) => {
                 const isActiveDomino = currentStep.selectedDominoIndex === d.index;
                 return (
@@ -300,28 +335,27 @@ export function Exp4UndecidabilitySim({
                     <button
                       type="button"
                       onClick={() => handleAppendDomino(d.index)}
-                      className={`flex min-w-[78px] max-w-full flex-col rounded-lg border font-mono text-sm shadow-xs transition ${
+                      className={`flex min-w-[74px] max-w-full flex-col rounded-lg border font-mono text-base sm:min-w-24 transition ${
                         isActiveDomino
                           ? 'border-accent bg-accent-soft ring-2 ring-accent/40'
                           : 'border-border-strong bg-surface hover:border-accent hover:ring-2 hover:ring-accent/20'
                       }`}
                     >
                       <span
-                        className={`px-3 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-t-lg px-2 py-1 font-sans text-xs font-semibold ${
                           isActiveDomino
                             ? 'bg-accent text-accent-fg'
                             : 'bg-elevated text-ink-muted'
                         }`}
                       >
                         Domino {d.index}
-                        {isActiveDomino ? ' ★' : ''}
                       </span>
                       <span className="border-b border-border-subtle px-3 py-1.5 font-bold text-ink">
                         {d.top}
                       </span>
                       <span className="px-3 py-1.5 text-ink-secondary">{d.bottom}</span>
                     </button>
-                    {dominoes.length > 1 && (
+                    {editingTiles && dominoes.length > 1 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -353,7 +387,7 @@ export function Exp4UndecidabilitySim({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-1 text-xs font-semibold text-ink-secondary">
                 <div>
-                  Selected Domino Sequence:{' '}
+                  Your sequence:{' '}
                   <span className="font-mono text-ink">
                     {currentStep.sequence.length > 0
                       ? currentStep.sequence.join(', ')
@@ -361,7 +395,7 @@ export function Exp4UndecidabilitySim({
                   </span>
                   {sequence.length > currentStep.sequence.length && (
                     <span className="ml-2 font-mono text-[11px] text-ink-muted">
-                      (Full target: {sequence.join(', ')})
+                      (Playback sequence: {sequence.join(', ')})
                     </span>
                   )}
                 </div>
@@ -396,7 +430,7 @@ export function Exp4UndecidabilitySim({
                   </span>
                 ) : currentStep.isValidPrefix ? (
                   <span className="rounded-full bg-running-soft px-3 py-1 text-xs font-semibold text-running">
-                    Valid Prefix ({currentStep.commonPrefixLength} chars match)
+                    Match so far · {currentStep.commonPrefixLength} shared
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-reject-soft px-3 py-1 text-xs font-bold text-reject">
@@ -462,13 +496,16 @@ export function Exp4UndecidabilitySim({
             <div className="rounded-md border border-border-subtle bg-elevated/50 p-3 text-xs text-ink-secondary">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-ink">
-                  Step {currentStep.stepNumber} Operation Explanation
+                  Step {currentStep.stepNumber}
                 </strong>
                 <span className="font-mono text-[11px] text-ink-muted">
                   Matching prefix characters: {currentStep.commonPrefixLength}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-ink">{currentStep.explanation}</p>
+              <p className="mt-1 text-sm text-ink">{currentStep.stepNumber === 0
+                ? 'Each tile adds its upper symbols to A and its lower symbols to B. The strings must match exactly, including their lengths.'
+                : currentStep.explanation}</p>
+              {isAtFinalStep && demoLoaded && <p className="mt-2 text-sm font-medium">{selectedPreset?.note}</p>}
               {isAtFinalStep && currentStep.sequence.length > 0 && !currentStep.isMatch && (
                 <p className="mt-1.5 font-medium text-reject">
                   Result: The selected domino sequence does NOT produce a valid PCP match.
@@ -504,7 +541,7 @@ export function Exp4UndecidabilitySim({
       {tab === 'halting' && (
         <div className="space-y-4">
           <div className="rounded-lg border border-border-subtle bg-elevated/50 p-4 text-sm text-ink-secondary">
-            <strong className="text-ink">Proof by Contradiction (June/July 2025, June/July 2026):</strong> Suppose a hypothetical Turing Machine{' '}
+            <strong className="text-ink">Can a program always tell whether another program will stop?</strong> Suppose a hypothetical Turing Machine{' '}
             <span className="font-mono font-semibold text-ink">HM(P, I)</span> decides the Halting Problem for every program{' '}
             <span className="font-mono">P</span> and input <span className="font-mono">I</span>. We construct an Inverted Machine{' '}
             <span className="font-mono font-semibold text-ink">IM(P)</span> that runs{' '}

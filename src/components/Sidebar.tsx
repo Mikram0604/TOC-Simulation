@@ -74,6 +74,9 @@ export function Sidebar({
   useEffect(() => {
     setFlyout(null);
     setTooltip(null);
+    if (route.kind === 'experiment') {
+      setExpanded(prev => ({ ...prev, [route.moduleId]: true }));
+    }
   }, [route]);
 
   // Dismiss mobile drawer or flyout on Escape
@@ -145,7 +148,7 @@ export function Sidebar({
   const renderExpandedContent = (showMobileHeader: boolean) => (
     <div className="flex h-full flex-col bg-surface">
       {showMobileHeader && (
-        <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3 md:hidden">
+        <div className="lab-drawer-header flex items-center justify-between border-b border-border-subtle px-4 py-3 md:hidden">
           <span className="text-sm font-semibold text-ink">Lab Navigation</span>
           <button
             type="button"
@@ -158,31 +161,31 @@ export function Sidebar({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-3 py-5">
         <button
           type="button"
           onClick={() => handleSelect({ kind: 'dashboard' })}
-          className={`mb-3 flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors ${
+          className={`mb-6 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium transition-colors ${
             route.kind === 'dashboard'
               ? 'bg-accent-soft text-accent'
               : 'text-ink-secondary hover:bg-elevated hover:text-ink'
           }`}
         >
           <Home className="h-4 w-4 shrink-0" />
-          <span className="truncate">Lab Dashboard</span>
+          <span className="truncate">Dashboard</span>
         </button>
 
         <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          Syllabus Modules
+          Course modules
         </div>
 
         <div className="space-y-1">
           {modules.map((mod) => {
             const isActiveModule = route.kind !== 'dashboard' && route.moduleId === mod.id;
-            const isExpanded = Boolean(expanded[mod.id] || isActiveModule);
+            const isExpanded = expanded[mod.id] ?? isActiveModule;
             const hasExperiments = mod.experiments.length > 0;
             const displayTitle =
-              mod.status === 'placeholder' ? `Module ${mod.number}` : mod.shortTitle;
+              mod.status === 'placeholder' ? `Module ${mod.number}` : mod.title;
 
             return (
               <div key={mod.id} className="rounded-md border border-transparent">
@@ -203,19 +206,13 @@ export function Sidebar({
                     }}
                     className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left"
                   >
-                    <Layers
-                      className={`h-4 w-4 shrink-0 ${
-                        isActiveModule ? 'text-accent' : 'text-ink-muted'
-                      }`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold">M{mod.number}</span>
-                        <span className="truncate text-xs font-medium text-ink">
-                          {displayTitle}
-                        </span>
-                      </div>
-                    </div>
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${hasExperiments ? 'bg-accent-soft text-accent' : 'bg-elevated text-ink-muted'}`}>
+                      {String(mod.number).padStart(2, '0')}
+                    </span>
+                    <span className="min-w-0 text-[13px] leading-5">
+                      {hasExperiments && <span className="block text-xs font-semibold text-accent">Module {mod.number}</span>}
+                      <span className={hasExperiments ? 'font-semibold text-ink' : 'font-medium text-ink-muted'}>{displayTitle}</span>
+                    </span>
                   </button>
 
                   <div className="flex items-center gap-1 pr-2">
@@ -230,7 +227,7 @@ export function Sidebar({
                       <button
                         type="button"
                         onClick={() => toggleModuleExpand(mod.id)}
-                        className="rounded p-1 text-ink-muted hover:bg-muted hover:text-ink"
+                        className="rounded p-2 text-ink-muted hover:bg-muted hover:text-ink"
                         aria-label={`Toggle Module ${mod.number} experiments`}
                         aria-expanded={isExpanded}
                       >
@@ -245,7 +242,7 @@ export function Sidebar({
                 </div>
 
                 {hasExperiments && isExpanded && (
-                  <div className="ml-4 mt-1 space-y-0.5 border-l border-border-subtle pl-2.5">
+                  <div className="ml-6 mt-1 space-y-1 border-l border-border-subtle pl-2">
                     {mod.experiments.map((exp) => {
                       const isActiveExp =
                         route.kind === 'experiment' &&
@@ -264,22 +261,22 @@ export function Sidebar({
                               experimentId: exp.id,
                             })
                           }
-                          className={`flex w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] leading-5 transition-colors ${
                             isActiveExp
-                              ? 'bg-accent font-medium text-accent-fg'
+                              ? 'bg-accent-soft font-semibold text-accent'
                               : 'text-ink-secondary hover:bg-elevated hover:text-ink'
                           }`}
                         >
                           {done ? (
                             <CheckCircle2
                               className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                                isActiveExp ? 'text-accent-fg' : 'text-accept'
+                                isActiveExp ? 'text-accent' : 'text-accept'
                               }`}
                             />
                           ) : (
                             <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-75" />
                           )}
-                          <span className="line-clamp-2">
+                          <span className="min-w-0">
                             {exp.number}. {exp.title}
                           </span>
                         </button>
@@ -396,7 +393,7 @@ export function Sidebar({
       {/* Tablet & Desktop collapsible sidebar */}
       <aside
         aria-label="Course navigation"
-        className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 self-start overflow-x-hidden border-r border-border-subtle bg-surface transition-[width] duration-200 ease-in-out md:block ${
+        className={`lab-rail sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 self-start overflow-x-hidden border-r border-border-subtle bg-surface transition-[width] duration-200 ease-in-out md:block ${
           isCollapsed ? 'w-16' : 'w-72'
         }`}
       >
@@ -423,7 +420,7 @@ export function Sidebar({
           role="menu"
           aria-label={`Module ${activeFlyoutModule.number} navigation`}
           style={{ top: flyout.top, left: flyout.left }}
-          className="fixed z-50 hidden w-64 rounded-lg border border-border-strong bg-surface p-2 shadow-xl md:block"
+          className="fixed z-50 hidden max-h-[calc(100vh-5rem)] w-64 overflow-y-auto rounded-lg border border-border-strong bg-surface p-2 shadow-xl md:block"
         >
           <button
             type="button"
@@ -478,7 +475,7 @@ export function Sidebar({
                   ) : (
                     <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-75" />
                   )}
-                  <span className="line-clamp-2">
+                  <span className="min-w-0">
                     {exp.number}. {exp.title}
                   </span>
                 </button>
@@ -490,7 +487,7 @@ export function Sidebar({
 
       {/* Mobile drawer */}
       {isOpen && (
-        <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true" aria-label="Lab navigation">
+        <div className="lab-drawer fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true" aria-label="Lab navigation">
           <div
             className="fixed inset-0 bg-ink/40 transition-opacity"
             onClick={onClose}

@@ -2,54 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * ============================================================================
- * Theory of Computation Virtual Lab — Customizable Theme Tokens
- * ----------------------------------------------------------------------------
- * Final colour palette, typography, and detailed visual theme can be customized
- * here without modifying any module or component logic.
- * ============================================================================
- */
+/* Shared light theme for the lab and all modules. */
 :root {
-  /* Surfaces */
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-muted: #e2e8f0;
-
-  /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-
-  /* Borders */
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-
-  /* Primary Accent */
-  --accent-primary: #1d4ed8;
-  --accent-primary-hover: #1e40af;
-  --accent-primary-soft: #eff6ff;
-  --accent-primary-fg: #ffffff;
-
-  /* Semantic Simulation States */
-  --status-accept: #15803d;
-  --status-accept-soft: #f0fdf4;
-  --status-reject: #b91c1c;
-  --status-reject-soft: #fef2f2;
-  --status-running: #0369a1;
-  --status-running-soft: #f0f9ff;
-  --status-warn: #b45309;
-  --status-warn-soft: #fffbeb;
-
-  /* Typography */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-
-  /* Radii */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  color-scheme: light;
+  --bg-canvas: #f6f4f2;
+  --bg-surface: #fff;
+  --bg-elevated: #eeeae7;
+  --bg-muted: #dfdcd9;
+  --text-primary: #161514;
+  --text-secondary: #44413f;
+  --text-muted: #605d59;
+  --border-subtle: #d8d4d0;
+  --border-strong: #999590;
+  --accent-primary: #1c1b1a;
+  --accent-primary-soft: #eeebe8;
+  --accent-primary-fg: white;
+  --accent-primary-hover: #373533;
+  --status-accept: #00674e;
+  --status-accept-soft: #e5f6ee;
+  --status-warn-soft: #fff0d9;
+  --status-warn: #88430e;
+  --status-reject: #aa2542;
+  --status-reject-soft: #ffedf1;
+  --status-running: #292726;
+  --status-running-soft: #f0eeec;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: Consolas, "Liberation Mono", monospace;
+  --radius-sm: .625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --glass-fill: linear-gradient(125deg, #ffffffb8, #ffffff57 48%, #ffffffa6);
+  --glass-edge: inset 0 1px 2px #fff, inset 0 -2px 3px #fff, inset 0 0 0 2px #ffffff70,
+    inset 0 0 7px #61554c30, 0 1px 2px #482e1914, 0 9px 20px -8px #3c2c2326;
+  --amber: linear-gradient(135deg, #ffe79c, #ffbf48 58%, #ffdd87);
 }
 
 @layer base {
@@ -66,4 +52,130 @@
   .font-mono {
     font-family: var(--font-mono);
   }
+}
+
+.lab-shell {
+  isolation: isolate;
+}
+
+.lab-shell::before, .lab-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("./glass.svg") right top / min(44vw, 760px) auto no-repeat,
+    radial-gradient(ellipse at 50% 24%, #fff, transparent 66%),
+    linear-gradient(120deg, #f2efed, #e9e5e3 58%, #f9f7f5);
+}
+
+.lab-shell::after {
+  transform: rotate(180deg);
+  background: url("./glass.svg") right top / min(39vw, 680px) auto no-repeat;
+}
+
+.lab-shell :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.lab-shell summary { cursor: pointer; }
+.lab-shell [hidden] { display: none; }
+.lab-shell .lab-title, .lab-shell .lab-question-title {
+  font: 600 clamp(2rem, 4vw, 3.55rem)/1.12 var(--font-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.lab-shell .lab-question-title { font-size: clamp(1.7rem, 3.6vw, 3.2rem); }
+.lab-sections button[aria-pressed="true"] {
+  background: linear-gradient(168deg, #fff 15%, #f6f5f4 80%);
+  box-shadow: 0 3px 9px #34271e22;
+}
+
+.lab-shell button.bg-accent.text-accent-fg {
+  background: linear-gradient(#393836, #151412);
+  box-shadow: inset 0 1px 2px #ffffff60, 0 2px 4px #0002;
+}
+.lab-shell button.bg-accent.text-accent-fg:hover:enabled { background: #080808; }
+
+/* Use the existing menu drawer at every width to keep the content width consistent. */
+.lab-shell :is(.lab-collapse, .lab-rail) { display: none; }
+.lab-shell :is(.lab-menu, .lab-drawer, .lab-drawer-header) { display: flex; }
+.lab-shell > header {
+  background: #ffffff78;
+  border-color: #211a1414;
+  backdrop-filter: blur(22px);
+}
+.lab-shell .lab-menu, .lab-shell .lab-brand > span:first-child {
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+}
+.lab-shell .lab-menu:hover { background: #0001; }
+.lab-shell .lab-menu svg { width: 1.25rem; height: 1.25rem; }
+.lab-shell .lab-brand svg { width: 1.65rem; height: 1.65rem; stroke-width: 1.7; }
+.lab-shell .lab-brand > span:last-child { font-size: clamp(1rem, 1.6vw, 1.2rem); font-weight: 700; }
+.lab-shell .lab-drawer > div {
+  background: #231e192e;
+  backdrop-filter: blur(4px);
+}
+.lab-shell .lab-drawer aside > div {
+  background: #fffffff2;
+  backdrop-filter: blur(18px);
+}
+.lab-shell main { padding-top: clamp(1rem, 1.6vw, 1.5rem); }
+
+.lab-shell .lab-glass, .lab-shell .lab-player > div:first-child {
+  background: var(--glass-fill);
+  border: 1px solid white;
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(16px);
+}
+.lab-shell button.lab-glass:hover {
+  background-color: #fff9;
+  border-color: #aaa5a0;
+}
+.lab-shell .lab-panel {
+  border-radius: clamp(1.35rem, 3vw, 2.5rem);
+  box-shadow: var(--glass-edge), inset 0 0 14px #897a6a26, 0 18px 36px -19px #58483f42;
+}
+
+.lab-shell :is(input[type="text"], select) {
+  background: linear-gradient(#edeae869, #ffffffe0);
+  border-radius: .8rem;
+  box-shadow: inset 0 2px 5px #30271f16, 0 1px 1px white;
+}
+
+.lab-shell .lab-player > div:first-child {
+  border-radius: 1.4rem;
+  padding: .5rem;
+  justify-content: center;
+  gap: .4rem 1.5rem;
+  width: fit-content;
+  margin-inline: auto;
+}
+.lab-shell .lab-player > div:last-child {
+  max-width: 48rem;
+  margin: .85rem auto 0;
+}
+.lab-shell .lab-player button[title] {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.lab-shell .lab-player button[title]:hover:enabled { background: #fffc; }
+.lab-shell .lab-player button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 4px #29201620;
+}
+
+@media (min-width: 640px) {
+  .lab-shell .lab-player > div:first-child { border-radius: 2.5rem; padding: .7rem 1.25rem; }
+  .lab-shell .lab-player button[title] { font-size: .94rem; font-weight: 600; }
+  .lab-shell .lab-player > div:last-child span { font-size: .875rem; }
+}
+@media (max-width: 639px) {
+  .lab-shell .lab-player > div:first-child > div:first-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 0;
+  }
+  .lab-shell .lab-player button[title] { padding-inline: .2rem; }
+  .lab-shell .lab-player button.bg-accent { min-width: 0; padding-inline: .3rem; }
 }

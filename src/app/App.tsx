@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Dashboard } from '@/app/Dashboard';
+import { Module5Layout } from '@/modules/module-5/components/Module5Layout';
 import { ModulePage } from '@/app/ModulePage';
 import {
   getExperimentById,
@@ -89,8 +90,9 @@ export function App() {
     }
   }, [expMatch?.module.id, expMatch?.experiment.id, recordRecentExperiment]);
 
+  const studio = activeModule?.id === 'module-5';
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className={`lab-shell min-h-screen bg-canvas text-ink ${studio ? 'm5-studio' : ''}`}>
       <Navbar
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         isMobileOpen={sidebarOpen}
@@ -114,7 +116,7 @@ export function App() {
           isCompleted={isCompleted}
         />
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
+        <main className="min-w-0 flex-1 px-3 py-5 sm:p-6 xl:p-8">
           {route.kind === 'dashboard' && (
             <Dashboard
               modules={MODULES}
@@ -126,7 +128,18 @@ export function App() {
             />
           )}
 
-          {route.kind === 'module' && activeModule && (
+          {activeModule?.id === 'module-5' && (route.kind === 'module' || expMatch) && (
+            <Module5Layout
+              module={activeModule}
+              activeExperiment={expMatch?.experiment}
+              onNavigate={navigate}
+              isCompleted={isCompleted}
+              markComplete={markExperimentCompleted}
+              problemId={route.kind === 'experiment' ? route.problemId : undefined}
+            />
+          )}
+
+          {route.kind === 'module' && activeModule && activeModule.id !== 'module-5' && (
             <ModulePage
               module={activeModule}
               isCompleted={isCompleted}
@@ -134,7 +147,7 @@ export function App() {
             />
           )}
 
-          {route.kind === 'experiment' && expMatch && (
+          {route.kind === 'experiment' && expMatch && expMatch.module.id !== 'module-5' && (
             <ExperimentLayout
               key={`${expMatch.module.id}:${expMatch.experiment.id}`}
               module={expMatch.module}

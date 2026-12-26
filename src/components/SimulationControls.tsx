@@ -13,6 +13,7 @@ interface SimulationControlsProps {
   onChangeSpeed: (speed: PlaybackSpeed) => void;
   onJumpTo: (index: number) => void;
   disabled?: boolean;
+  playLabel?: string;
 }
 
 const SPEED_OPTIONS: PlaybackSpeed[] = [0.5, 1, 2, 4];
@@ -29,104 +30,60 @@ export function SimulationControls({
   onChangeSpeed,
   onJumpTo,
   disabled = false,
+  playLabel = 'Run',
 }: SimulationControlsProps) {
   const maxIndex = Math.max(0, totalSteps - 1);
   const canStepBack = !disabled && stepIndex > 0;
   const canStepForward = !disabled && stepIndex < maxIndex;
 
+  const secondary = 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 sm:text-sm';
+
   return (
-    <div className="rounded-lg border border-border-subtle bg-elevated/70 p-3">
+    <div className="lab-player space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onReset}
-            disabled={disabled || totalSteps === 0}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-            title="Reset to step 0"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
+          <button type="button" onClick={onTogglePlay} disabled={disabled || maxIndex === 0}
+            className="inline-flex min-h-10 min-w-20 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-24">
+            {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+            <span className="grid">
+              <span aria-hidden="true" className="invisible col-start-1 row-start-1">{playLabel}</span>
+              <span className="col-start-1 row-start-1">{isPlaying ? 'Pause' : stepIndex >= maxIndex && maxIndex > 0 ? 'Replay' : playLabel}</span>
+            </span>
           </button>
-
-          <button
-            type="button"
-            onClick={onPrev}
-            disabled={!canStepBack}
-            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-            title="Previous step"
-          >
-            <SkipBack className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Prev</span>
+          <button type="button" onClick={onPrev} disabled={!canStepBack}
+            className={secondary} title="Previous step" aria-label="Previous step">
+            <SkipBack className="hidden h-4 w-4 sm:block" /> Back
           </button>
-
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            disabled={disabled || maxIndex === 0}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isPlaying ? (
-              <>
-                <Pause className="h-3.5 w-3.5" />
-                <span>Pause</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5" />
-                <span>{stepIndex >= maxIndex && maxIndex > 0 ? 'Replay' : 'Run'}</span>
-              </>
-            )}
+          <button type="button" onClick={onNext} disabled={!canStepForward}
+            className={secondary} title="Next step">
+            Next step <SkipForward className="hidden h-4 w-4 sm:block" />
           </button>
-
-          <button
-            type="button"
-            onClick={onNext}
-            disabled={!canStepForward}
-            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-            title="Next step"
-          >
-            <span className="hidden sm:inline">Next</span>
-            <SkipForward className="h-3.5 w-3.5" />
+          <button type="button" onClick={onReset} disabled={disabled || totalSteps === 0}
+            className={secondary} title="Reset to step 0" aria-label="Reset">
+            <RotateCcw className="hidden h-4 w-4 sm:block" /> Reset
           </button>
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-ink-muted">Speed:</span>
-          <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
-            {SPEED_OPTIONS.map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                onClick={() => onChangeSpeed(opt)}
-                className={`rounded px-2 py-0.5 text-xs font-mono transition-colors ${
-                  speed === opt
-                    ? 'bg-accent text-accent-fg font-semibold'
-                    : 'text-ink-secondary hover:bg-elevated'
-                }`}
-              >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-ink-muted">Speed</span>
+          <div className="inline-flex rounded-lg bg-elevated p-1">
+            {SPEED_OPTIONS.map(opt => (
+              <button key={opt} type="button" aria-pressed={speed === opt} onClick={() => onChangeSpeed(opt)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium ${
+                  speed === opt ? 'bg-surface font-semibold text-accent shadow-sm' : 'text-ink-secondary hover:text-accent'
+                }`}>
                 {opt}x
               </button>
             ))}
           </div>
         </div>
       </div>
-
-      {/* Timeline scrubber */}
-      <div className="mt-2.5 flex items-center gap-3">
-        <input
-          type="range"
-          min={0}
-          max={maxIndex}
-          value={stepIndex}
-          disabled={disabled || maxIndex === 0}
-          onChange={(e) => onJumpTo(Number(e.target.value))}
-          aria-label="Simulation step timeline"
-          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed"
-        />
-        <span className="shrink-0 font-mono text-xs text-ink-secondary">
-          Step {totalSteps === 0 ? 0 : stepIndex} / {maxIndex}
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 text-xs font-medium tabular-nums text-ink-secondary">
+          Step {totalSteps === 0 ? 0 : stepIndex} of {maxIndex}
         </span>
+        <input type="range" min={0} max={maxIndex} value={stepIndex} disabled={disabled || maxIndex === 0}
+          onChange={(e) => onJumpTo(Number(e.target.value))}
+          aria-label="Simulation step timeline" className="h-5 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed" />
       </div>
     </div>
   );

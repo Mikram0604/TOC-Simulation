@@ -4,7 +4,7 @@ import type { ModuleId } from '@/shared/types';
 export type LabRoute =
   | { kind: 'dashboard' }
   | { kind: 'module'; moduleId: ModuleId }
-  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string };
+  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string; problemId?: string };
 
 const VALID_MODULES = new Set<ModuleId>([
   'module-1',
@@ -32,6 +32,7 @@ export function parseHashRoute(hash: string): LabRoute {
         kind: 'experiment',
         moduleId: maybeModule,
         experimentId: decodeURIComponent(parts[1]),
+        ...(parts[2] && maybeModule === 'module-5' ? { problemId: decodeURIComponent(parts[2]) } : {}),
       };
     } catch {
       return { kind: 'dashboard' };
@@ -48,7 +49,7 @@ export function buildHashUrl(route: LabRoute): string {
     case 'module':
       return `#/${route.moduleId}`;
     case 'experiment':
-      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}`;
+      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}${route.problemId ? `/${encodeURIComponent(route.problemId)}` : ''}`;
   }
 }
 

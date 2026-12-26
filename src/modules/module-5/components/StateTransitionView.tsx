@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { TMDefinition, TMTransition } from '../engine/turingMachine';
 
 interface StateTransitionViewProps {
@@ -46,9 +47,9 @@ const palindrome: GraphLayout = {
     q4: [220, 249], q5: [282, 154], qf: [150, 154],
   },
   labels: {
-    'q0-q1': [40, 92], 'q0-q2': [98, 194], 'q0-qf': [92, 140],
+    'q0-q1': [40, 92], 'q0-q2': [98, 194], 'q0-qf': [92, 134],
     'q1-q1': [151, 19], 'q2-q2': [151, 295],
-    'q1-q3': [160, 46], 'q2-q4': [160, 265],
+    'q1-q3': [160, 39], 'q2-q4': [160, 269],
     'q3-qf': [155, 99], 'q4-qf': [155, 210],
     'q3-q5': [277, 89], 'q4-q5': [219, 194],
     'q5-q5': [206, 154], 'q5-q0': [160, 340],
@@ -89,11 +90,12 @@ function edgePath(layout: GraphLayout, from: string, to: string): string {
   return `M ${start} ${['L', 'Q', 'C'][controls.length]} ${controls.flat().join(' ')} ${end}`;
 }
 
-export function StateTransitionView({
+export function StateDiagram({
   machine,
   currentState,
   appliedTransition,
 }: StateTransitionViewProps) {
+  const marker = useId();
   const layout = machine.id === 'tm-palindrome' ? palindrome
     : machine.id === 'tm-contains-001' ? substring
     : machine.states.includes('q4') ? triples : pairs;
@@ -108,74 +110,81 @@ export function StateTransitionView({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-      <div className="min-w-0 rounded-lg border border-border-subtle bg-canvas p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            State Diagram
-          </h4>
-          <span className="text-[11px] text-ink-muted">Read/write,move · Double ring = accept</span>
-        </div>
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          preserveAspectRatio="xMidYMid meet"
-          className="block h-auto w-full max-h-[420px] font-mono"
-          role="img"
-          aria-label={`State diagram for ${machine.languageLabel}. Current state ${currentState}. Rules listed in the transition table.`}
-        >
-          <defs>
-            {['normal', 'active'].map((variant) => (
-              <marker key={variant} id={`tm-${variant}`} viewBox="0 0 10 10" refX="9" refY="5"
-                markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M 0 0 L 10 5 L 0 10 z" className={variant === 'active' ? 'fill-accent' : 'fill-ink-muted'} />
-              </marker>
-            ))}
-          </defs>
-          <path d={`M 2 ${startY} H ${startX - 19}`} className="stroke-ink-secondary" strokeWidth="1.5" markerEnd="url(#tm-normal)" />
-          {Array.from(edges, ([key, rules]) => {
-            const active = rules.some(rule => rule === appliedTransition);
-            const [x, y] = layout.labels[key];
-            return (
-              <g key={key}>
-                <path
-                  d={edgePath(layout, rules[0].fromState, rules[0].nextState)}
-                  fill="none"
-                  className={active ? 'stroke-accent' : 'stroke-ink-muted'}
-                  strokeWidth={active ? 2 : 1.3}
-                  markerEnd={active ? 'url(#tm-active)' : 'url(#tm-normal)'}
-                />
-                {rules.map((rule, i) => (
-                  <text key={rule.readSymbol} x={x} y={y + (i - (rules.length - 1) / 2) * 14}
-                    textAnchor="middle" dominantBaseline="central" fontSize="12"
-                    className={rule === appliedTransition ? 'fill-accent font-bold' : 'fill-ink-secondary'}>
-                    {`${rule.readSymbol}/${rule.writeSymbol},${rule.move}`}
-                  </text>
-                ))}
-              </g>
-            );
-          })}
-          {machine.states.map((state) => {
-            const [x, y] = layout.nodes[state];
-            const current = state === currentState;
-            const accept = machine.acceptStates.includes(state);
-            return (
-              <g key={state} transform={`translate(${x} ${y})`}>
-                <circle r="17" strokeWidth={current ? 2.3 : 1.5}
-                  className={current ? 'fill-accent-soft stroke-accent' : accept
-                    ? 'fill-accept-soft stroke-accept' : 'fill-surface stroke-border-strong'} />
-                {accept && <circle r="13.5" fill="none" className={current ? 'stroke-accent' : 'stroke-accept'} />}
-                <text textAnchor="middle" dominantBaseline="central" fontSize="13"
-                  className={current ? 'fill-accent font-bold' : 'fill-ink font-semibold'}>{state}</text>
-              </g>
-            );
-          })}
-        </svg>
+    <div className="m5-state-diagram min-w-0 rounded-lg border border-border-subtle bg-canvas p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-ink">
+          State diagram
+        </h4>
+        <span className="text-[11px] text-ink-muted">Read / write, move · Double ring = accept</span>
       </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="block h-auto w-full max-h-[420px] font-mono"
+        role="img"
+        aria-label={`State diagram for ${machine.languageLabel}. Current state ${currentState}. Rules listed in the transition table.`}
+      >
+        <defs>
+          {['normal', 'active'].map((variant) => (
+            <marker key={variant} id={`${marker}-${variant}`} viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" className={variant === 'active' ? 'fill-accent' : 'fill-ink-muted'} />
+            </marker>
+          ))}
+        </defs>
+        <path d={`M 2 ${startY} H ${startX - 19}`} className="stroke-ink-secondary" strokeWidth="1.5" markerEnd={`url(#${marker}-normal)`} />
+        {Array.from(edges, ([key, rules]) => {
+          const active = rules.some(rule => rule === appliedTransition);
+          const [x, y] = layout.labels[key];
+          return (
+            <g key={key}>
+              <path
+                d={edgePath(layout, rules[0].fromState, rules[0].nextState)}
+                fill="none"
+                className={active ? 'stroke-accent' : 'stroke-ink-muted'}
+                strokeWidth={active ? 2 : 1.3}
+                markerEnd={`url(#${marker}-${active ? 'active' : 'normal'})`}
+              />
+              {rules.map((rule, i) => (
+                <text key={rule.readSymbol} x={x} y={y + (i - (rules.length - 1) / 2) * 14}
+                  textAnchor="middle" dominantBaseline="central" fontSize="12"
+                  className={rule === appliedTransition ? 'fill-accent font-bold' : 'fill-ink-secondary'}>
+                  {`${rule.readSymbol}/${rule.writeSymbol},${rule.move}`}
+                </text>
+              ))}
+            </g>
+          );
+        })}
+        {machine.states.map((state) => {
+          const [x, y] = layout.nodes[state];
+          const current = state === currentState;
+          const accept = machine.acceptStates.includes(state);
+          return (
+            <g key={state} transform={`translate(${x} ${y})`}>
+              <circle r="17" strokeWidth={current ? 2.3 : 1.5}
+                className={current ? 'fill-accent-soft stroke-accent' : accept
+                  ? 'fill-accept-soft stroke-accept' : 'fill-surface stroke-border-strong'} />
+              {accept && <circle r="13.5" fill="none" className={current ? 'stroke-accent' : 'stroke-accept'} />}
+              <text textAnchor="middle" dominantBaseline="central" fontSize="13"
+                className={current ? 'fill-accent font-bold' : 'fill-ink font-semibold'}>{state}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function StateTransitionView(props: StateTransitionViewProps) {
+  const { machine, currentState, appliedTransition } = props;
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <StateDiagram {...props} />
 
       {/* Compact Transition Function Table (~38% width on desktop) */}
       <div className="min-w-0 rounded-lg border border-border-subtle bg-canvas p-3">
-        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Transition Function δ(q, X)
+        <h4 className="mb-2 text-sm font-semibold text-ink">
+          Transition rules · δ(q, X)
         </h4>
         <div className="max-h-80 overflow-y-auto rounded border border-border-subtle bg-surface">
           <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
