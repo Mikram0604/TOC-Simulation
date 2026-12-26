@@ -10,12 +10,13 @@ interface ModulePageProps {
 }
 
 export function ExperimentList({ module, isCompleted, onNavigate, quizScores }: ModulePageProps) {
+  const scores = module.id === 'module-1' ? undefined : quizScores;
   return (
     <ol className="space-y-3">
       {module.experiments.map((exp) => {
         const done = isCompleted(module.id, exp.id);
-        const pretest = quizScores?.[`${module.id}:${exp.id}:pretest`];
-        const posttest = quizScores?.[`${module.id}:${exp.id}:posttest`];
+        const pretest = scores?.[`${module.id}:${exp.id}:pretest`];
+        const posttest = scores?.[`${module.id}:${exp.id}:posttest`];
         return (
           <li key={exp.id}>
             <button

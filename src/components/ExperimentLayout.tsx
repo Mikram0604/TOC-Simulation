@@ -73,8 +73,10 @@ export function ExperimentLayout({
   const hasObservations = Boolean(experiment.observations && experiment.observations.length > 0);
   const hasProcedureObs = hasProcedure || hasObservations;
 
+  const showQuizzes = module.id !== 'module-1';
   const visibleTabs = useMemo(() => {
     const filtered = TAB_BASE.filter((tab) => {
+      if (tab.id === 'pretest' || tab.id === 'posttest') return showQuizzes;
       if (tab.id === 'aim-theory') return hasAimTheory;
       if (tab.id === 'procedure-observations') return hasProcedureObs;
       return true;
@@ -83,7 +85,7 @@ export function ExperimentLayout({
       id: tab.id,
       label: `${idx + 1}. ${tab.label}`,
     }));
-  }, [hasAimTheory, hasProcedureObs]);
+  }, [hasAimTheory, hasProcedureObs, showQuizzes]);
 
   const [activeTab, setActiveTab] = useState<ExperimentSectionId>('simulation');
   const currentTab: ExperimentSectionId = visibleTabs.some((t) => t.id === activeTab)
@@ -263,20 +265,22 @@ export function ExperimentLayout({
       )}
 
       {/* Section 2: Pretest (kept mounted so answers and submitted score persist across tab switches) */}
-      <section
-        id="exp-panel-pretest"
-        role="tabpanel"
-        aria-labelledby="exp-tab-pretest"
-        hidden={currentTab !== 'pretest'}
-        className="lab-glass rounded-xl p-5"
-      >
-        <Quiz
-          title="Pretest — Diagnostic Check"
-          questions={experiment.pretest}
-          bestScore={pretestScore}
-          onSubmitted={(score, total) => onRecordQuizScore('pretest', score, total)}
-        />
-      </section>
+      {showQuizzes && (
+        <section
+          id="exp-panel-pretest"
+          role="tabpanel"
+          aria-labelledby="exp-tab-pretest"
+          hidden={currentTab !== 'pretest'}
+          className="lab-glass rounded-xl p-5"
+        >
+          <Quiz
+            title="Pretest — Diagnostic Check"
+            questions={experiment.pretest}
+            bestScore={pretestScore}
+            onSubmitted={(score, total) => onRecordQuizScore('pretest', score, total)}
+          />
+        </section>
+      )}
 
       {/* Section 3: Central Interactive Simulation */}
       <section
@@ -339,26 +343,28 @@ export function ExperimentLayout({
       )}
 
       {/* Section 5: Posttest (kept mounted so answers and submitted score persist across tab switches) */}
-      <section
-        id="exp-panel-posttest"
-        role="tabpanel"
-        aria-labelledby="exp-tab-posttest"
-        hidden={currentTab !== 'posttest'}
-        className="lab-glass rounded-xl p-5"
-      >
-        <Quiz
-          title="Posttest — Concept Verification"
-          questions={experiment.posttest}
-          bestScore={posttestScore}
-          passThreshold={POSTTEST_PASS_RATIO}
-          onSubmitted={(score, total) => {
-            onRecordQuizScore('posttest', score, total);
-            if (total > 0 && score / total >= POSTTEST_PASS_RATIO) {
-              onMarkComplete();
-            }
-          }}
-        />
-      </section>
+      {showQuizzes && (
+        <section
+          id="exp-panel-posttest"
+          role="tabpanel"
+          aria-labelledby="exp-tab-posttest"
+          hidden={currentTab !== 'posttest'}
+          className="lab-glass rounded-xl p-5"
+        >
+          <Quiz
+            title="Posttest — Concept Verification"
+            questions={experiment.posttest}
+            bestScore={posttestScore}
+            passThreshold={POSTTEST_PASS_RATIO}
+            onSubmitted={(score, total) => {
+              onRecordQuizScore('posttest', score, total);
+              if (total > 0 && score / total >= POSTTEST_PASS_RATIO) {
+                onMarkComplete();
+              }
+            }}
+          />
+        </section>
+      )}
 
       {/* University Question Bank (always visible as readable titles, never hidden behind another tab) */}
       {experiment.questionBank && experiment.questionBank.length > 0 && (
