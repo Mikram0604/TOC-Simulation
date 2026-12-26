@@ -4,6 +4,7 @@ import type { PlaybackSpeed } from '@/shared/hooks/useStepPlayer'
 import type { SimulationComponentProps } from '@/shared/types'
 import { mountStudio, type Timeline, type StudioApi } from '../components/workspace'
 
+import '../styles/controls.css'
 import { mountEditor } from '../components/editor'
 
 interface Props extends SimulationComponentProps {
@@ -17,7 +18,7 @@ export default function Studio(props: Props) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Machine workspace">
+      <div className="m2-switch mb-4 flex flex-wrap gap-2" role="group" aria-label="Machine workspace">
         {['Questions', 'Build an ε-NFA'].map((label, i) => (
           <button
             key={label}
@@ -53,7 +54,6 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
   const [speed, setSpeed] = useState<PlaybackSpeed>(1)
   const [error, setError] = useState('')
   const [retryKey, setRetryKey] = useState(0)
-  const [night, setNight] = useState(false)
   const completed = useRef(false)
   const { index, total, playing } = timeline
 
@@ -66,15 +66,7 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
       controller.current = studio
       studio.setActive(active)
       setError('')
-      const surface = host.current.shadowRoot?.querySelector('.studio') as HTMLElement | null
-      const syncTheme = () => setNight(surface?.dataset.theme === 'night')
-      syncTheme()
-      const themeObserver = surface ? new MutationObserver(syncTheme) : null
-      if (surface && themeObserver) {
-        themeObserver.observe(surface, { attributes: true, attributeFilter: ['data-theme'] })
-      }
       return () => {
-        themeObserver?.disconnect()
         studio.destroy()
         controller.current = null
       }
@@ -129,35 +121,12 @@ function Player({ topic, onComplete, editor, active }: Props & { editor?: boolea
         </button>
       </div>
     )
-  const nightVars = night
-    ? ({
-        '--bg-canvas-rgb': '15 23 42',
-        '--bg-surface-rgb': '29 38 56',
-        '--bg-elevated-rgb': '40 50 70',
-        '--bg-muted-rgb': '51 65 85',
-        '--text-primary-rgb': '248 250 252',
-        '--text-secondary-rgb': '203 213 225',
-        '--text-muted-rgb': '148 163 184',
-        '--border-subtle-rgb': '51 65 85',
-        '--border-strong-rgb': '71 85 105',
-        '--bg-canvas': '#0f172a',
-        '--bg-surface': '#1d2638',
-        '--bg-elevated': '#283246',
-        '--text-primary': '#f8fafc',
-        '--text-secondary': '#cbd5e1',
-        '--text-muted': '#94a3b8',
-        '--border-subtle': '#334155',
-        '--border-strong': '#475569',
-      } as React.CSSProperties)
-    : undefined
-
   return (
-    <div ref={host} data-studio={editor ? 'editor' : topic + 1} className="min-w-0 scroll-mt-16">
+    <div ref={host} data-studio={editor ? 'editor' : topic + 1} className="m2-player min-w-0 scroll-mt-16">
       {total > 0 && (
         <div
           slot={editor ? 'trace' : topic === 0 ? 'string' : topic === 1 ? 'machine' : 'proof'}
           className="w-full min-w-0 text-ink"
-          style={nightVars}
         >
           <SimulationControls
             disabled={total <= 1}

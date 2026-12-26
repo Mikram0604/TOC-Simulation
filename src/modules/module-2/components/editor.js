@@ -1,6 +1,7 @@
 import { run, parse, serialize, check, ENTRY, validState, limits } from '../engine/nfa'
 import { clip, distance, edgeKey, drawDiagram, escapeHtml } from './diagram'
 import markup from './editor.html?raw'
+import glass from '../styles/toc-glass.css?inline'
 import stylesText from './editor.css?inline'
 
 const normalizeWord = (s) => {
@@ -11,7 +12,7 @@ const normalizeWord = (s) => {
 // Keep focus, shortcuts and pointer hit testing local to this editor.
 export function mountEditor(host, publish) {
   const root = host.shadowRoot || host.attachShadow({ mode: 'open' })
-  root.innerHTML = '<style>' + stylesText + '</style>' + markup
+  root.innerHTML = '<style>' + stylesText + '\n' + glass + '</style>' + markup
   const lifecycle = new AbortController()
   const { signal } = lifecycle
   let active = true
