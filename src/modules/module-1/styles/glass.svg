@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 510">
+  <defs>
+    <linearGradient id="edge" x2="0.7" y2="1">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".38" stop-color="#fff"/>
+      <stop offset=".52" stop-color="#c1b9ae"/>
+      <stop offset=".67" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="1" x2=".91" y2="0">
+      <stop stop-color="#998e85" stop-opacity="0"/>
+      <stop offset=".36" stop-color="#a79a8e" stop-opacity=".24"/>
+      <stop offset=".42" stop-color="white"/>
+      <stop offset=".48" stop-color="#fff" stop-opacity=".24"/>
+      <stop offset=".54" stop-color="#82756c" stop-opacity=".28"/>
+      <stop offset=".55" stop-color="white"/>
+      <stop offset=".59" stop-color="#b8aca4" stop-opacity=".48"/>
+      <stop offset=".75" stop-color="#fff" stop-opacity=".2"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+  </defs>
+  <g fill="url(#lens)" stroke="url(#edge)">
+    <path filter="url(#blur)" opacity=".8" d="M80 -15Q290 420 670 400V260Q340 300 240 -15Z"/>
+    <path d="M50 -25C360 0 222 302 668 350L670 259C245 304 470 24 185 -25Z"/>
+    <path d="M11 -18C390 70 167 206 674 283L670 191C276 229 382 36 176 -20Z"/>
+    <path d="M100 -14C370 50 274 319 675 333L670 330C270 310 395 36 133 -14Z"/>
+    <path d="M93 -10C324 21 287 400 690 380V339C265 370 341 15 138 -15Z" opacity=".7"/>
+    <path fill="none" stroke-width="3" d="M147 -10C402 76 260 270 670 270M72 -12C350 19 242 320 661 351"/>
+  </g>
+</svg>
