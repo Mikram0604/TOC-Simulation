@@ -1,14 +1,19 @@
-import type { ModuleDefinition } from '@/shared/types';
+import {createElement} from 'react';
+import type {ModuleDefinition} from '@/shared/types';
+import {MODULE_1_EXPERIMENTS} from './module1Registry';
+import {Lab} from './Lab';
 
 export const module1: ModuleDefinition = {
   id: 'module-1',
   number: 1,
-  title: 'Module 1 (Reserved for Module 1 Owner)',
-  shortTitle: 'Module 1',
-  description:
-    'Placeholder integration slot for Module 1. Syllabus details and interactive experiments will be populated by the Module 1 owner in accordance with MODULE_CONTRACT.md.',
-  topics: [],
-  status: 'placeholder',
-  owner: 'Team Member 1',
-  experiments: [],
+  title: 'Finite Automata',
+  shortTitle: 'Finite Automata',
+  description: 'Trace finite automata, convert an NFA to a DFA and minimize a DFA step by step.',
+  topics: MODULE_1_EXPERIMENTS.map(e=>e.shortTitle??e.title),
+  status: 'implemented',
+  experiments: MODULE_1_EXPERIMENTS.map((e,index)=>({
+    id:e.id,number:index+1,title:e.title,subtitle:e.description,
+    estimatedMinutes:20,pretest:[],posttest:[],
+    SimulationComponent:()=>createElement(Lab,{topic:e.id})
+  }))
 };
