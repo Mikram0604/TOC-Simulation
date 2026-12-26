@@ -15,7 +15,7 @@ src/
 ├── components/                # Shared UI components (Navbar, Sidebar, ExperimentLayout, SimulationControls, Quiz)
 ├── modules/
 │   ├── module-1/index.ts      # Team Member 1
-│   ├── module-2/index.ts      # Team Member 2
+│   ├── module-2/index.ts      # Regular expressions and regular languages (Suman Nayak, @Spryzen777)
 │   ├── module-3/index.ts      # Team Member 3
 │   ├── module-4/index.ts      # Team Member 4
 │   └── module-5/index.ts      # Team Member 5 (Ikram)
@@ -24,7 +24,7 @@ src/
 │   ├── hooks/                 # Shared hooks (progress, simulation player, router)
 │   └── utils/                 # Shared helpers
 └── styles/
-    └── theme.css              # Design tokens & Tailwind v4 theme mapping
+    └── theme.css              # Design tokens & Tailwind v3 theme mapping
 ```
 
 ## 2. Required Module Entry Point
@@ -50,6 +50,12 @@ export interface ModuleDefinition {
   experiments: ExperimentDefinition[];
 }
 ```
+
+### Module 2 integration
+
+Suman Nayak maintains `module2` on `feature/module-2`. Its five experiments share the lab layout. The ε-NFA builder belongs to the RE to FA experiment. The editor stores state positions separately from transition rules. Moving a circle preserves the active trace. Changing the machine or word invalidates the trace and written answer. A draft with an unresolved transition cannot run.
+
+See the [Module 2 guide](src/modules/module-2/README.md) for examples and checks.
 
 ## 3. Experiment Interface
 

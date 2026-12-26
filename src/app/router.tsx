@@ -4,7 +4,8 @@ import type { ModuleId } from '@/shared/types';
 export type LabRoute =
   | { kind: 'dashboard' }
   | { kind: 'module'; moduleId: ModuleId }
-  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string; problemId?: string };
+  | { kind: 'experiment'; moduleId: ModuleId; experimentId: string; problemId?: string }
+  | { kind: 'not-found'; raw: string };
 
 const VALID_MODULES = new Set<ModuleId>([
   'module-1',
@@ -14,6 +15,16 @@ const VALID_MODULES = new Set<ModuleId>([
   'module-5',
 ]);
 
+// Module 2 uses an optional 3rd segment for lesson deep links (e.g. #/module-2/re-to-fa/machine-1).
+const MODULE_2_LESSON_SLUG = /^[a-z]+-\d+$/;
+
+const MODULE_5_PROBLEM = /^(?:own-)?qb-[a-z0-9-]+$/;
+
+function normalizeHash(hash: string): string {
+  const trimmed = hash.trim();
+  return trimmed === '' || trimmed === '#' ? '#/' : trimmed;
+}
+
 export function parseHashRoute(hash: string): LabRoute {
   const cleaned = hash.replace(/^#\/?/, '').trim();
   if (!cleaned) {
@@ -21,35 +32,61 @@ export function parseHashRoute(hash: string): LabRoute {
   }
 
   const parts = cleaned.split('/').filter(Boolean);
-  const maybeModule = parts[0] as ModuleId | undefined;
-  if (!maybeModule || !VALID_MODULES.has(maybeModule)) {
+  if (parts.length === 0) {
     return { kind: 'dashboard' };
   }
 
-  if (parts.length >= 2 && parts[1]) {
+  const maybeModule = parts[0] as ModuleId;
+  if (!VALID_MODULES.has(maybeModule)) {
+    return { kind: 'not-found', raw: cleaned };
+  }
+
+  if (parts.length === 1) {
+    return { kind: 'module', moduleId: maybeModule };
+  }
+
+  if (parts.length > 3) {
+    return { kind: 'not-found', raw: cleaned };
+  }
+
+  let experimentId: string;
+  try {
+    experimentId = decodeURIComponent(parts[1]);
+  } catch {
+    return { kind: 'dashboard' };
+  }
+
+  if (parts.length === 3) {
+    let subSlug: string;
     try {
-      return {
-        kind: 'experiment',
-        moduleId: maybeModule,
-        experimentId: decodeURIComponent(parts[1]),
-        ...(parts[2] && maybeModule === 'module-5' ? { problemId: decodeURIComponent(parts[2]) } : {}),
-      };
+      subSlug = decodeURIComponent(parts[2]);
     } catch {
       return { kind: 'dashboard' };
     }
+    if (maybeModule === 'module-5' && MODULE_5_PROBLEM.test(subSlug)) {
+      return { kind: 'experiment', moduleId: maybeModule, experimentId, problemId: subSlug };
+    }
+    if (maybeModule !== 'module-2' || !MODULE_2_LESSON_SLUG.test(subSlug)) {
+      return { kind: 'not-found', raw: cleaned };
+    }
   }
 
-  return { kind: 'module', moduleId: maybeModule };
+  return {
+    kind: 'experiment',
+    moduleId: maybeModule,
+    experimentId,
+  };
 }
 
 export function buildHashUrl(route: LabRoute): string {
   switch (route.kind) {
     case 'dashboard':
+    case 'not-found':
       return '#/';
     case 'module':
       return `#/${route.moduleId}`;
     case 'experiment':
-      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}${route.problemId ? `/${encodeURIComponent(route.problemId)}` : ''}`;
+      return `#/${route.moduleId}/${encodeURIComponent(route.experimentId)}${route.moduleId === 'module-5' && route.problemId ? `/${encodeURIComponent(route.problemId)}` : ''}`;
   }
 }
 
@@ -67,7 +104,7 @@ export function useHashRouter() {
 
   const navigate = useCallback((target: LabRoute) => {
     const nextHash = buildHashUrl(target);
-    if (window.location.hash === nextHash) {
+    if (normalizeHash(window.location.hash) === normalizeHash(nextHash)) {
       setRoute(target);
     } else {
       window.location.hash = nextHash;

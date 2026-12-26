@@ -4,40 +4,40 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: 'var(--bg-canvas)',
-        surface: 'var(--bg-surface)',
-        elevated: 'var(--bg-elevated)',
-        muted: 'var(--bg-muted)',
+        canvas: 'rgb(var(--bg-canvas-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--bg-surface-rgb) / <alpha-value>)',
+        elevated: 'rgb(var(--bg-elevated-rgb) / <alpha-value>)',
+        muted: 'rgb(var(--bg-muted-rgb) / <alpha-value>)',
         ink: {
-          DEFAULT: 'var(--text-primary)',
-          secondary: 'var(--text-secondary)',
-          muted: 'var(--text-muted)',
+          DEFAULT: 'rgb(var(--text-primary-rgb) / <alpha-value>)',
+          secondary: 'rgb(var(--text-secondary-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--text-muted-rgb) / <alpha-value>)',
         },
         border: {
-          subtle: 'var(--border-subtle)',
-          strong: 'var(--border-strong)',
+          subtle: 'rgb(var(--border-subtle-rgb) / <alpha-value>)',
+          strong: 'rgb(var(--border-strong-rgb) / <alpha-value>)',
         },
         accent: {
-          DEFAULT: 'var(--accent-primary)',
-          hover: 'var(--accent-primary-hover)',
-          soft: 'var(--accent-primary-soft)',
-          fg: 'var(--accent-primary-fg)',
+          DEFAULT: 'rgb(var(--accent-primary-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--accent-primary-hover-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--accent-primary-soft-rgb) / <alpha-value>)',
+          fg: 'rgb(var(--accent-primary-fg-rgb) / <alpha-value>)',
         },
         accept: {
-          DEFAULT: 'var(--status-accept)',
-          soft: 'var(--status-accept-soft)',
+          DEFAULT: 'rgb(var(--status-accept-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--status-accept-soft-rgb) / <alpha-value>)',
         },
         reject: {
-          DEFAULT: 'var(--status-reject)',
-          soft: 'var(--status-reject-soft)',
+          DEFAULT: 'rgb(var(--status-reject-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--status-reject-soft-rgb) / <alpha-value>)',
         },
         running: {
-          DEFAULT: 'var(--status-running)',
-          soft: 'var(--status-running-soft)',
+          DEFAULT: 'rgb(var(--status-running-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--status-running-soft-rgb) / <alpha-value>)',
         },
         warn: {
-          DEFAULT: 'var(--status-warn)',
-          soft: 'var(--status-warn-soft)',
+          DEFAULT: 'rgb(var(--status-warn-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--status-warn-soft-rgb) / <alpha-value>)',
         },
       },
       fontFamily: {

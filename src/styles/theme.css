@@ -5,27 +5,48 @@
 /* Shared light theme for the lab and all modules. */
 :root {
   color-scheme: light;
-  --bg-canvas: #f6f4f2;
-  --bg-surface: #fff;
-  --bg-elevated: #eeeae7;
-  --bg-muted: #dfdcd9;
-  --text-primary: #161514;
-  --text-secondary: #44413f;
-  --text-muted: #605d59;
-  --border-subtle: #d8d4d0;
-  --border-strong: #999590;
-  --accent-primary: #1c1b1a;
-  --accent-primary-soft: #eeebe8;
-  --accent-primary-fg: white;
-  --accent-primary-hover: #373533;
-  --status-accept: #00674e;
-  --status-accept-soft: #e5f6ee;
-  --status-warn-soft: #fff0d9;
-  --status-warn: #88430e;
-  --status-reject: #aa2542;
-  --status-reject-soft: #ffedf1;
-  --status-running: #292726;
-  --status-running-soft: #f0eeec;
+  --bg-canvas-rgb: 246 244 242;
+  --bg-canvas: rgb(var(--bg-canvas-rgb));
+  --bg-surface-rgb: 255 255 255;
+  --bg-surface: rgb(var(--bg-surface-rgb));
+  --bg-elevated-rgb: 238 234 231;
+  --bg-elevated: rgb(var(--bg-elevated-rgb));
+  --bg-muted-rgb: 223 220 217;
+  --bg-muted: rgb(var(--bg-muted-rgb));
+  --text-primary-rgb: 22 21 20;
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-secondary-rgb: 68 65 63;
+  --text-secondary: rgb(var(--text-secondary-rgb));
+  --text-muted-rgb: 96 93 89;
+  --text-muted: rgb(var(--text-muted-rgb));
+  --border-subtle-rgb: 216 212 208;
+  --border-subtle: rgb(var(--border-subtle-rgb));
+  --border-strong-rgb: 153 149 144;
+  --border-strong: rgb(var(--border-strong-rgb));
+  --accent-primary-rgb: 28 27 26;
+  --accent-primary: rgb(var(--accent-primary-rgb));
+  --accent-primary-soft-rgb: 238 235 232;
+  --accent-primary-soft: rgb(var(--accent-primary-soft-rgb));
+  --accent-primary-fg-rgb: 255 255 255;
+  --accent-primary-fg: rgb(var(--accent-primary-fg-rgb));
+  --accent-primary-hover-rgb: 55 53 51;
+  --accent-primary-hover: rgb(var(--accent-primary-hover-rgb));
+  --status-accept-rgb: 0 103 78;
+  --status-accept: rgb(var(--status-accept-rgb));
+  --status-accept-soft-rgb: 229 246 238;
+  --status-accept-soft: rgb(var(--status-accept-soft-rgb));
+  --status-warn-soft-rgb: 255 240 217;
+  --status-warn-soft: rgb(var(--status-warn-soft-rgb));
+  --status-warn-rgb: 136 67 14;
+  --status-warn: rgb(var(--status-warn-rgb));
+  --status-reject-rgb: 170 37 66;
+  --status-reject: rgb(var(--status-reject-rgb));
+  --status-reject-soft-rgb: 255 237 241;
+  --status-reject-soft: rgb(var(--status-reject-soft-rgb));
+  --status-running-rgb: 41 39 38;
+  --status-running: rgb(var(--status-running-rgb));
+  --status-running-soft-rgb: 240 238 236;
+  --status-running-soft: rgb(var(--status-running-soft-rgb));
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-display: Georgia, "Times New Roman", serif;
   --font-mono: Consolas, "Liberation Mono", monospace;
@@ -178,4 +199,20 @@
   }
   .lab-shell .lab-player button[title] { padding-inline: .2rem; }
   .lab-shell .lab-player button.bg-accent { min-width: 0; padding-inline: .3rem; }
+}
+
+@media print {
+  .lab-print-hidden,
+  .lab-shell > header,
+  .lab-shell::before,
+  .lab-shell::after,
+  .lab-shell .lab-drawer,
+  .lab-shell .lab-rail {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
 }

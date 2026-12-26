@@ -4,15 +4,18 @@ import type { ModuleDefinition, ModuleId } from '@/shared/types';
 
 interface ModulePageProps {
   module: ModuleDefinition;
+  quizScores?: Record<string, { score: number; total: number }>;
   isCompleted: (moduleId: ModuleId, experimentId: string) => boolean;
   onNavigate: (route: LabRoute) => void;
 }
 
-export function ExperimentList({ module, isCompleted, onNavigate }: ModulePageProps) {
+export function ExperimentList({ module, isCompleted, onNavigate, quizScores }: ModulePageProps) {
   return (
     <ol className="space-y-3">
       {module.experiments.map((exp) => {
         const done = isCompleted(module.id, exp.id);
+        const pretest = quizScores?.[`${module.id}:${exp.id}:pretest`];
+        const posttest = quizScores?.[`${module.id}:${exp.id}:posttest`];
         return (
           <li key={exp.id}>
             <button
@@ -28,6 +31,13 @@ export function ExperimentList({ module, isCompleted, onNavigate }: ModulePagePr
                   <span className="sr-only">Experiment {exp.number}. </span>{exp.title}
                 </span>
                 <span className="mt-1 block text-sm leading-snug text-ink-secondary">{exp.subtitle}</span>
+                {(!!exp.syllabusRefs?.length || pretest || posttest) && (
+                  <span className="mt-1 flex flex-wrap gap-3 text-xs text-ink-muted">
+                    {!!exp.syllabusRefs?.length && <span>Sec. {exp.syllabusRefs.join(', ')}</span>}
+                    {pretest && <span>Pretest best: {pretest.score}/{pretest.total}</span>}
+                    {posttest && <span>Posttest best: {posttest.score}/{posttest.total}</span>}
+                  </span>
+                )}
               </span>
               <span className="flex w-full items-center gap-2 pl-14 text-xs text-ink-muted sm:pl-[4.25rem] lg:w-auto lg:pl-0 lg:text-sm">
                 <Clock className="h-3.5 w-3.5" /> {exp.estimatedMinutes} min
@@ -43,7 +53,7 @@ export function ExperimentList({ module, isCompleted, onNavigate }: ModulePagePr
   );
 }
 
-export function ModulePage({ module, isCompleted, onNavigate }: ModulePageProps) {
+export function ModulePage({ module, isCompleted, onNavigate, quizScores }: ModulePageProps) {
   const available = module.status === 'implemented' && module.experiments.length > 0;
   return (
     <div className="mx-auto max-w-[1140px] space-y-6">
@@ -57,6 +67,12 @@ export function ModulePage({ module, isCompleted, onNavigate }: ModulePageProps)
         <p className="mt-3 max-w-3xl leading-relaxed text-ink-secondary">
           {available ? module.description : 'The experiments for this module are still being prepared.'}
         </p>
+        {available && (
+          <p className="mt-3 text-sm text-ink-muted">
+            {module.experiments.filter(exp => isCompleted(module.id, exp.id)).length} of {module.experiments.length} labs complete
+            {module.owner && ` · ${module.owner}`}
+          </p>
+        )}
         {!available && (
           <p className="mt-5 flex items-center gap-2 text-sm text-ink-muted">
             <Lock className="h-4 w-4 shrink-0" /> Visit the dashboard to find available experiments.
@@ -67,16 +83,16 @@ export function ModulePage({ module, isCompleted, onNavigate }: ModulePageProps)
         <>
           <section className="space-y-3">
             <h2 className="text-lg font-semibold tracking-tight">Experiments</h2>
-            <ExperimentList module={module} isCompleted={isCompleted} onNavigate={onNavigate} />
+            <ExperimentList quizScores={quizScores} module={module} isCompleted={isCompleted} onNavigate={onNavigate} />
           </section>
           <details className="lab-glass rounded-xl p-4 sm:p-5">
             <summary className="cursor-pointer text-sm font-semibold text-ink">
-              Syllabus and reading {module.syllabusHours && <span className="ml-2 font-normal text-ink-muted">{module.syllabusHours} hours</span>}
+              Syllabus and reading {!!module.syllabusHours && <span className="ml-2 font-normal text-ink-muted">{module.syllabusHours} hours</span>}
             </summary>
             <ul className="my-4 list-disc space-y-2 pl-5 text-sm text-ink-secondary">
               {module.topics.map(topic => <li key={topic}>{topic}</li>)}
             </ul>
-            {module.textbookSections?.length && (
+            {!!module.textbookSections?.length && (
               <p className="flex items-center gap-2 text-sm text-ink-secondary">
                 <BookOpen className="h-4 w-4 shrink-0 text-accent" /> Textbook sections {module.textbookSections.join(', ')}
               </p>

@@ -9,7 +9,7 @@ describe('Module 5 question library', () => {
     for (const lab of module5.experiments) {
       expect(lab.pretest).toEqual([]);
       expect(lab.posttest).toEqual([]);
-      expect(lab.procedure.length).toBeGreaterThan(0);
+      expect(lab.procedure?.length ?? 0).toBeGreaterThan(0);
       for (const problem of problemsFor(lab)) {
         const { item, formula, check, pyq } = problem;
         expect(formula).toBeTruthy();

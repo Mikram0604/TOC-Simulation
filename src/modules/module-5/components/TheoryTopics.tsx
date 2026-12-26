@@ -165,15 +165,15 @@ export function TheoryTopics({ module, topic, setTopic, variant, setVariant, ope
                 <p>{lab.aim}</p>
                 <h3 className="font-semibold text-ink">Steps</h3>
                 <ol className="list-decimal space-y-2 pl-5">
-                  {lab.procedure.map(step => <li key={step}>{step}</li>)}
+                  {lab.procedure?.map(step => <li key={step}>{step}</li>)}
                 </ol>
                 <h3 className="font-semibold text-ink">Observations</h3>
                 <ul className="list-disc space-y-1 pl-5">
-                  {lab.observations.map(note => <li key={note}>{note}</li>)}
+                  {lab.observations?.map(note => <li key={note}>{note}</li>)}
                 </ul>
                 <details>
                   <summary className="cursor-pointer font-medium text-ink">Learning objectives and reading</summary>
-                  <ul className="my-2 list-disc pl-5">{lab.learningObjectives.map(goal => <li key={goal}>{goal}</li>)}</ul>
+                  <ul className="my-2 list-disc pl-5">{lab.learningObjectives?.map(goal => <li key={goal}>{goal}</li>)}</ul>
                   Textbook sections {lab.syllabusRefs?.join(', ')}
                 </details>
                 <button type="button" className="font-semibold text-accent hover:underline" onClick={() => openLab(lab)}>Browse questions →</button>
@@ -186,7 +186,7 @@ export function TheoryTopics({ module, topic, setTopic, variant, setVariant, ope
   }
 
   const key = topic === 'variants' ? variant : topic;
-  const notes = module.experiments.flatMap(lab => lab.theory).filter(section => section.topic === key);
+  const notes = module.experiments.flatMap(lab => lab.theory ?? []).filter(section => section.topic === key);
   const lesson = lessons[key];
   const mode = key === 'multi' ? 'multitape' : ['ntm', 'lba', 'halting'].includes(key) ? key : undefined;
   const target = module.experiments[topic === 'variants' || topic === 'lba' ? 1 : topic === 'halting' ? 2 : 0];

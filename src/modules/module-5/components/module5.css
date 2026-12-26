@@ -68,8 +68,10 @@
   .m5-check summary { padding-inline: 1.4rem; min-height: 3rem; font-size: 1rem; }
 }
 .m5-studio .m5-state-diagram {
-  --accent-primary: #174eb7;
-  --accent-primary-soft: #dceaff;
+  --accent-primary-rgb: 23 78 183;
+  --accent-primary: rgb(var(--accent-primary-rgb));
+  --accent-primary-soft-rgb: 220 234 255;
+  --accent-primary-soft: rgb(var(--accent-primary-soft-rgb));
 }
 .m5-studio .m5-tape {
   background: transparent;

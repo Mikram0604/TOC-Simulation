@@ -55,7 +55,7 @@ export function SimulationControls({
             <SkipBack className="hidden h-4 w-4 sm:block" /> Back
           </button>
           <button type="button" onClick={onNext} disabled={!canStepForward}
-            className={secondary} title="Next step">
+            className={secondary} aria-label="Next step" title="Next step">
             Next step <SkipForward className="hidden h-4 w-4 sm:block" />
           </button>
           <button type="button" onClick={onReset} disabled={disabled || totalSteps === 0}
@@ -65,7 +65,7 @@ export function SimulationControls({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-ink-muted">Speed</span>
-          <div className="inline-flex rounded-lg bg-elevated p-1">
+          <div role="group" aria-label="Playback speed" className="inline-flex rounded-lg bg-elevated p-1">
             {SPEED_OPTIONS.map(opt => (
               <button key={opt} type="button" aria-pressed={speed === opt} onClick={() => onChangeSpeed(opt)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium ${
@@ -83,7 +83,9 @@ export function SimulationControls({
         </span>
         <input type="range" min={0} max={maxIndex} value={stepIndex} disabled={disabled || maxIndex === 0}
           onChange={(e) => onJumpTo(Number(e.target.value))}
-          aria-label="Simulation step timeline" className="h-5 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed" />
+          aria-label="Simulation step timeline"
+          aria-valuetext={totalSteps === 0 ? 'No steps available' : `Step ${stepIndex} of ${maxIndex}`}
+          className="h-5 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed" />
       </div>
     </div>
   );

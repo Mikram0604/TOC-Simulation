@@ -1,0 +1,35 @@
+<section hidden id="lab">
+<div class="top"><div class="cap">02 &nbsp; / &nbsp; Regular Expression to FA</div><h1 id="labtitle"></h1><p id="intuition"></p></div>
+<div id="labRefs"></div><section id="basics7" hidden>
+<div class="parts7">
+<div><b>(a+b)*</b><strong>Anything before</strong><p>Pick a or b. The + means “or”. The star * lets you pick again and again, or skip this part.</p></div>
+<div><b>abb</b><strong>What must come last?</strong><p>Read one a, then two b’s. Stop there. Even one more letter changes the ending.</p></div>
+</div>
+<div class="exercise7">
+<div><strong>Does it end in abb?</strong><div id="words7"><button data-w="abb">abb</button><button data-w="aabb">aabb</button><button data-w="baabb">baabb</button><button data-w="abba">abba</button></div></div>
+<div><div class="wordResult"><div id="word7"></div><b id="verdict7"></b></div><p id="tell7" aria-live="polite"></p><button id="try7"></button></div>
+</div>
+</section>
+<button id="start6">Draw it step by step ↓</button>
+<div class="paperbox" id="work6">
+<div class="toolbar6" id="tools7"><div class="row" id="mode"><button>Draw</button><button>Try a word</button></div>
+<div class="row" id="method"><button>ε-NFA</button><button>NFA without ε</button></div></div>
+<p id="method7"></p><div id="errorRE" role="alert"></div>
+<div id="stage">
+<div id="testN" class="row"><input id="nword" maxlength="24" aria-label="Test string" placeholder="ε, eps or epsilon"><button id="emptyN">Try ε</button><select id="paths6" aria-label="Paths"><option value="one">One path</option><option value="all">All paths</option></select></div>
+<div id="tape" class="row"></div>
+<div class="flex" id="top6"><small id="countN"></small><div id="piece6"><div id="expr6"></div><div id="part6"></div></div><div class="row"><button id="less" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom in">+</button></div></div>
+<div class="canvas6">
+<div id="viewport" tabindex="0"><div id="plot"></div></div>
+<div id="route8" hidden aria-label="Path taken"></div><div id="explainN" aria-live="polite"><div id="focusPiece"></div><b id="headingN"></b><p id="whyN"></p><small id="statesN"></small><button id="fix8" hidden></button></div>
+</div><div id="playN"><slot name="machine"></slot></div>
+<div class="foot6"><button id="repeat6">↻ Replay frame</button><button id="finish6">Last frame</button><button id="switchN"></button></div>
+<div id="compare7" hidden></div><div class="row" id="examplesN"></div>
+</div></div>
+<details class="paperbox" id="edit6"><summary>Change the regular expression</summary>
+<form id="customRE" class="row"><input aria-label="Regular expression" maxlength="50" id="pattern"><button>Build machine</button><button type="button" id="restore">Original</button></form>
+<p>Use + for either choice, * for zero or more copies and ε for the empty word.</p></details>
+<details class="paperbox"><summary>How to read this diagram</summary><p id="methodTip"></p></details>
+<details class="paperbox"><summary>Transition table &amp; final states</summary><div id="trans"></div></details>
+<details class="paperbox"><summary>All steps in this run</summary><div id="historyN"></div></details>
+<div class="flex foot"><button id="labList">← Questions</button><button id="nextLab">Next question →</button></div></section>

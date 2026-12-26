@@ -1,4 +1,5 @@
-import { ArrowRight, History, Lock, Play } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, ArrowRight, History, Lock, Play, RotateCcw } from 'lucide-react';
 import { ExperimentList } from './ModulePage';
 import type { LabRoute } from '@/app/router';
 import type { ModuleDefinition, ModuleId, RecentExperimentEntry } from '@/shared/types';
@@ -8,6 +9,9 @@ interface DashboardProps {
   recentExperiments: RecentExperimentEntry[];
   completedCount: number;
   totalExperimentsCount: number;
+  hasProgressData: boolean;
+  storageError: string | null;
+  onResetProgress: () => void;
   isCompleted: (moduleId: ModuleId, experimentId: string) => boolean;
   onNavigate: (route: LabRoute) => void;
 }
@@ -17,9 +21,14 @@ export function Dashboard({
   recentExperiments,
   completedCount,
   totalExperimentsCount,
+  hasProgressData,
+  storageError,
+  onResetProgress,
   isCompleted,
   onNavigate,
 }: DashboardProps) {
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const progressPercent = totalExperimentsCount ? Math.round(100 * completedCount / totalExperimentsCount) : 0;
   const ready = modules.filter(m => m.status === 'implemented' && m.experiments.length);
   const upcoming = modules.filter(m => m.status === 'placeholder');
   const labs = ready.flatMap(m => m.experiments.map(exp => ({ moduleId: m.id, experimentId: exp.id })));
@@ -27,6 +36,18 @@ export function Dashboard({
 
   return (
     <div className="mx-auto max-w-[1140px] space-y-8">
+      {storageError && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-xs text-warn"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            Progress could not be saved in browser storage ({storageError}). Changes will remain
+            available only for this session.
+          </span>
+        </div>
+      )}
       <section className="lab-glass lab-panel flex items-center justify-between gap-4 p-6 sm:p-8 lg:px-10">
         <div className="min-w-0">
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[.16em] text-ink-secondary">Virtual laboratory</p>
@@ -43,7 +64,49 @@ export function Dashboard({
                 <Play className="h-4 w-4 fill-current" />
                 {completedCount === totalExperimentsCount ? 'Review first lab' : completedCount ? 'Start next lab' : 'Start first lab'}
               </button>
-              <span className="text-sm font-medium text-ink-secondary">{completedCount} of {totalExperimentsCount} labs complete</span>
+              <div className="text-sm font-medium text-ink-secondary">
+                {completedCount} of {totalExperimentsCount} labs complete
+                <div role="progressbar" aria-label="Overall lab completion"
+                  aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}
+                  className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${progressPercent}%` }} />
+                </div>
+              </div>
+            </div>
+          )}
+          {hasProgressData && (
+            <div className="mt-3 border-t border-border-subtle pt-2.5">
+              {!confirmingReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-reject"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset progress
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-ink-secondary">Clear saved data?</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetProgress();
+                      setConfirmingReset(false);
+                    }}
+                    className="rounded bg-reject px-2 py-0.5 font-semibold text-accent-fg hover:opacity-90"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className="rounded border border-border-strong bg-surface px-2 py-0.5 font-medium text-ink-secondary hover:bg-elevated"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -59,7 +122,7 @@ export function Dashboard({
             </div>
             <button type="button" onClick={() => onNavigate({ kind: 'module', moduleId: mod.id })}
               className="lab-glass inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
-              Module theory <ArrowRight className="h-4 w-4" />
+              {mod.id === 'module-5' ? 'Module theory' : 'Module overview'} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
           <ExperimentList module={mod} onNavigate={onNavigate} isCompleted={isCompleted} />
