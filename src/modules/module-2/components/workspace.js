@@ -1,3 +1,5 @@
+import { mountCases, equalProof, pumpingFormula, pumpingProof, loopDiagram, parts, conditions, caseRow } from './pumpingLesson';
+import lessonStyles from './pumpingLesson.css?inline';
 import bank from './bank.html?raw';
 import language from './language.html?raw';
 import automaton from './automaton.html?raw';
@@ -25,7 +27,7 @@ export function mountStudio(host, initialTopic, publish) {
   const root = document.createElement('div');
   root.className = 'studio toc-glass';
   const style = document.createElement('style');
-  style.textContent = css + '\n' + glass;
+  style.textContent = [css, glass, lessonStyles].join('\n');
   root.innerHTML = bank + language + automaton + conversion;
   shadow.replaceChildren(style, root);
   const events = new AbortController();
@@ -855,7 +857,9 @@ export function mountStudio(host, initialTopic, publish) {
     pause();
     update();
   }
+  let stopCases;
   function halt() {
+    stopCases?.();
     stopConversion();
     pauseMachine();
     stopLesson();
@@ -1543,6 +1547,7 @@ export function mountStudio(host, initialTopic, publish) {
 
   // A question is the optional fourth segment of the shared hash route.
   function route() {
+    stopCases?.();
     if (!active && !signal.aborted) {
       if ($('sourceScan').open) $('sourceScan').close();
       if ($('uploadDialog').open) $('uploadDialog').close();
@@ -1656,22 +1661,18 @@ export function mountStudio(host, initialTopic, publish) {
   }
   const proofSection = (heading, ...rows) => `<section><h3>${heading}</h3>${rows.map(s => s.startsWith('<') ? s : '<p>' + s + '</p>').join('')}</section>`;
   const formulaBlock = s => '<div class="formula12">' + s + '</div>';
-  const statement = proofSection('Statement of the pumping lemma', 'If L is regular, there exists an integer p ≥ 1, called a <b>pumping length</b>, such that every w ∈ L with |w| ≥ p has a decomposition w = xyz satisfying all three conditions.', '<ol><li><b>|y| ≥ 1.</b> The repeated part contains at least one symbol.</li><li><b>|xy| ≤ p.</b> The repeated part ends within the first p symbols.</li><li><b>xy<sup>i</sup>z ∈ L for every integer i ≥ 0.</b> The same split must work for every number of copies.</li></ol>', 'Here x and z may be empty. By definition y⁰ = ε, so i = 0 gives xz, i = 1 gives xyz and i = 2 gives xyyz.');
-  function proofDiagram(markerId = 'tipPath12') {
-    return `<svg class="path12" viewBox="0 0 520 162" role="img" aria-label="An accepting run starts at q0, reads x to q, reads y back to q, and reads z to a final state f."><defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="currentColor" d="M0 0L10 5 0 10Z"/></marker></defs><g stroke="currentColor" stroke-width="2.6" fill="none"><path d="M10 97H42 M101 97H230 M290 97H438" marker-end="url(#${escapeHtml(markerId)})"/><path d="M101 97H230" marker-end="url(#${escapeHtml(markerId)})"/><path d="M10 97H42" marker-end="url(#${escapeHtml(markerId)})"/><circle cx="72" cy="97" r="28"/><circle cx="260" cy="97" r="28"/><circle cx="468" cy="97" r="28"/><circle cx="468" cy="97" r="23"/><path d="M241 76C176 0 344 0 279 76" stroke="var(--accent)" marker-end="url(#${escapeHtml(markerId)})"/></g><g text-anchor="middle" fill="currentColor" font-size="20"><text x="72" y="104">q₀</text><text x="260" y="104">q</text><text x="468" y="104">f</text><text x="165" y="85">x</text><text x="260" y="18">y</text><text x="365" y="85">z</text><text x="260" y="150" font-size="15">Same state before and after y</text></g></svg>`;
-  }
-  const pumpingProof = () => statement + proofSection('Proof from a finite automaton', 'Let M = (Q, Σ, δ, q₀, F) be a DFA accepting L. Set p = |Q|. Choose an arbitrary accepted word w = a₁a₂…aₘ with m ≥ p. If there is no such word, the statement holds automatically.', 'Let rⱼ be the state reached after reading j symbols. Before reading anything r₀ = q₀. The first p symbols therefore give the following p + 1 state visits.', formulaBlock('r₀, r₁, r₂, …, rₚ'), 'There are only p distinct states available. By the <b>pigeonhole principle</b>, two visits must be to the same state. Thus rⱼ = rₖ = q for some 0 ≤ j &lt; k ≤ p.') + proofSection('Choose the three parts', formulaBlock('x = a₁…aⱼ &nbsp; &nbsp; y = aⱼ₊₁…aₖ &nbsp; &nbsp; z = aₖ₊₁…aₘ'), 'Then w = xyz. Since k &gt; j, |y| = k − j ≥ 1. Also |xy| = k ≤ p. These prove the first two conditions.', proofDiagram('tipPath12-exam'), 'Let δ̂ denote the transition function extended to whole strings. Reading x reaches q. Reading y returns to that very same q. Reading z from q reaches a final state f because w is accepted.', formulaBlock('δ̂(q₀, x) = q &nbsp; &nbsp; δ̂(q, y) = q &nbsp; &nbsp; δ̂(q, z) = f ∈ F')) + proofSection('Prove that every repetition works', 'For i = 0, δ̂(q, ε) = q. If i copies of y return to q, one more copy also returns to q because δ̂(q, y) = q. Hence δ̂(q, yⁱ) = q for every i ≥ 0.', formulaBlock('δ̂(q₀, xyⁱz) = δ̂(δ̂(q, yⁱ), z) = δ̂(q, z) = f ∈ F'), 'Thus xyⁱz ∈ L for every i ≥ 0. All three conditions hold for the same split. Since w was arbitrary, the lemma is proved.') + proofSection('How to use the lemma', 'If a language is regular it must pass this test. To disprove regularity, assume a pumping length exists, choose a suitable word and show that <b>every</b> allowed split fails for some i. Finding just one bad split is insufficient. Passing this test alone does not establish regularity.');
   function applicationProof(q) {
     const [language, len, why, out, violation, s, split, result, comment] = witnessArguments[q.id];
     const c = q.make(3)[0],
       i = q.id === 'prime' ? 'q + 1' : q.i;
-    return proofSection('Question', 'Use the pumping lemma to prove that ' + language + ' is not regular.') + proofSection('1. Assume regularity', 'Suppose L is regular. By the pumping lemma there is a length p ≥ 1. Every s ∈ L with |s| ≥ p must admit at least one split s = xyz such that', formulaBlock('|xy| ≤ p, &nbsp; |y| ≥ 1, &nbsp; xy<sup>r</sup>z ∈ L for all integers r ≥ 0.')) + proofSection('2. Choose an accepted string', why, formulaBlock('s = ' + (q.id === 'prime' ? 'a<sup>q</sup>' : q.word) + ' ∈ L, &nbsp; |s| = ' + len + ' ≥ p.')) + proofSection('3. Consider every legal split', 'Take any decomposition s = xyz satisfying |xy| ≤ p and |y| ≥ 1. The first p symbols are all ' + c + '. Neither x nor y can extend beyond this prefix. Thus, for some integers h and t,', formulaBlock('x = ' + c + '<sup>h</sup>, &nbsp; y = ' + c + '<sup>t</sup>, &nbsp; h ≥ 0, &nbsp; t ≥ 1, &nbsp; h + t ≤ p.'), 'Everything after y is z. Wherever y starts, it lies entirely inside the first block.') + proofSection('4. Pump y and check the rule', 'Choose r = ' + i + '. ' + (i === 0 ? 'Taking no copies deletes t symbols.' : i === 2 ? 'A second copy contributes t more zeros.' : 'The number of extra copies is q.'), formulaBlock('xy<sup>' + i + '</sup>z = ' + out + ' ∉ L'), violation) + proofSection('5. Conclude by contradiction', 'For every legal choice of x, y and z, this value of r produces a string outside L. There is no split satisfying the third condition of the lemma. This contradicts our assumption. <b>Therefore L is not regular.</b>') + proofSection('Illustration only · p = 3', formulaBlock(s + ' &nbsp; → &nbsp; ' + split + ' &nbsp; → &nbsp; ' + result), comment + ' This one example shows the change. The argument with arbitrary h and t proves the result.');
+    return proofSection('Question', 'Use the pumping lemma to prove that ' + language + ' is not regular.') + proofSection('1. Assume regularity', 'Suppose L is regular. By the pumping lemma there is a length p ≥ 1. Every s ∈ L with |s| ≥ p must admit at least one split s = xyz such that', formulaBlock('|xy| ≤ p, &nbsp; |y| ≥ 1, &nbsp; xy<sup>r</sup>z ∈ L for all integers r ≥ 0.')) + proofSection('2. Choose an accepted string', why, formulaBlock('s = ' + (q.id === 'prime' ? pumpingFormula('a^q') : q.word) + ' ∈ L, &nbsp; |s| = ' + len + ' ≥ p.')) + proofSection('3. Consider every legal split', 'Take any decomposition s = xyz satisfying |xy| ≤ p and |y| ≥ 1. The first p symbols are all ' + c + '. Neither x nor y can extend beyond this prefix. Thus, for some integers h and t,', formulaBlock('x = ' + c + '<sup>h</sup>, &nbsp; y = ' + c + '<sup>t</sup>, &nbsp; h ≥ 0, &nbsp; t ≥ 1, &nbsp; h + t ≤ p.'), 'Everything after y is z. Wherever y starts, it lies entirely inside the first block.') + proofSection('4. Pump y and check the rule', 'Choose r = ' + i + '. ' + (i === 0 ? 'Taking no copies deletes t symbols.' : i === 2 ? 'A second copy contributes t more zeros.' : 'The number of extra copies is q.'), formulaBlock('xy<sup>' + i + '</sup>z = ' + pumpingFormula(out) + ' ∉ L'), violation) + proofSection('5. Conclude by contradiction', 'For every legal choice of x, y and z, this value of r produces a string outside L. There is no split satisfying the third condition of the lemma. This contradicts our assumption. <b>Therefore L is not regular.</b>') + proofSection('Illustration only · p = 3', formulaBlock(s + ' &nbsp; → &nbsp; ' + split + ' &nbsp; → &nbsp; ' + result), comment + ' This one example shows the change. The argument with arbitrary h and t proves the result.');
   }
   function kleeneProof(q) {
     if (q === kleeneTheorems[0]) return proofSection('Statement', 'Every language accepted by a finite automaton can be described by a regular expression. This is the FA to RE direction of Kleene’s theorem.') + proofSection('1. Define the paths', 'Take a DFA M = (Q, Σ, δ, qₛ, F) with states numbered 1 to n. Let Rᵏᵢⱼ denote an expression for strings taking state i to state j whose intermediate states are drawn from {1, …, k}. Only the middle states are restricted. The endpoints may be any states.') + proofSection('2. Base case · k = 0', 'No intermediate state is allowed. Take the union of all direct labels from i to j. When i = j include ε, since we can stay there without reading a symbol. If there is no choice, use ∅. This gives a regular expression for every ordered pair.', formulaBlock('Example with a loop on 1 and a direct 0 to state 2<br>R⁰₁₁ = ε + 1 &nbsp; &nbsp; R⁰₁₂ = 0')) + proofSection('3. Induction step', 'Assume expressions exist for all pairs with intermediate states up to k − 1. Allow state k as well. There are two cases.', '<ol><li><b>Avoid k in the middle.</b> Use the old expression Rᵏ⁻¹ᵢⱼ.</li><li><b>Visit k in the middle.</b> Split at the first and last such visits. Travel from i to k, take zero or more trips from k back to k and then travel from k to j. Between consecutive visits, only states numbered below k are allowed.</li></ol>', formulaBlock('Rᵏᵢⱼ = Rᵏ⁻¹ᵢⱼ + Rᵏ⁻¹ᵢₖ (Rᵏ⁻¹ₖₖ)* Rᵏ⁻¹ₖⱼ'), 'The + takes either case. Concatenation keeps the order. The star permits any number of return trips. Conversely every string constructed on the right describes an allowed path. Hence the two sides represent exactly the same set.') + proofSection('4. Obtain the language of the machine', 'After round n, every state is allowed as an intermediate state. Read row s for the start and take the union over every final column f.', formulaBlock('R = ⋃<sub>f ∈ F</sub> R<sup>n</sup><sub>s,f</sub>'), 'If there are no final states, use ∅. Every term describes exactly paths from the start to a final state. Thus L(R) = L(M). For a nondeterministic machine one may first form its equivalent DFA. Hence the result holds for every finite automaton.');
     return proofSection('Statement', 'For every regular expression R over Σ there exists a finite automaton M such that L(M) = L(R). We prove this direction of Kleene’s theorem by structural induction.') + proofSection('1. Basic expressions', 'Build an ε-NFA with a single start and a single finish for each base expression.', '<ol><li><b>∅</b> Keep the start and finish separate with no path between them. No word is accepted.</li><li><b>ε</b> Connect the start to the finish by ε. Only the empty word is accepted.</li><li><b>a ∈ Σ</b> Connect the start to the finish by an arrow labelled a. Exactly the word a is accepted.</li></ol>') + proofSection('2. Induction hypothesis', 'Assume expressions A and B have correct machines with disjoint states. In each of the following constructions use a fresh start S and a fresh final F. Only F is marked final. Added connections are ε moves unless stated otherwise.') + proofSection('3. Union · A + B', formulaBlock('S → start of A … end of A → F<br>S → start of B … end of B → F'), 'Choose either machine at S, then connect each old finish to F. A successful path reads a word of A or a word of B. Every such word has a path. Thus the language is L(A) ∪ L(B).') + proofSection('4. Concatenation · AB', formulaBlock('S → start of A … end of A → start of B … end of B → F'), 'Run A first and B second. Every accepted word splits into a word of A followed by a word of B. Conversely any such pair gives an accepting run. The language is L(A)L(B).') + proofSection('5. Kleene star · A*', formulaBlock('S → F &nbsp; or &nbsp; S → start of A … end of A → F<br>end of A → start of A'), 'The direct edge accepts ε. The return edge permits another complete trip through A. Consequently exactly zero or more concatenated words from L(A) are accepted.') + proofSection('6. Conclusion', 'The basic cases and all three operators have machines. Every RE is built from these cases, so structural induction gives an ε-NFA for every RE. Using ε-closures and subset construction yields an equivalent DFA. Hence every language denoted by an RE is regular.');
   }
   function examAnswer(q) {
+    if (q.id === "equal") return equalProof();
     return q === pumpingTheorem ? pumpingProof() : q.make ? applicationProof(q) : kleeneProof(q);
   }
   let copies = 0;
@@ -1684,26 +1685,45 @@ export function mountStudio(host, initialTopic, publish) {
     return `<div class="even12"><small>Accept an even number of a’s</small><div class="tape12">${[...'aab'].map((v, i) => `<span class="${i < read ? 'used12' : ''}">${v}</span>`).join('')}</div><svg viewBox="0 0 500 222" aria-label="Even and odd states. Every a switches states, and b keeps the current state."><defs><marker id="exHead12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path fill="var(--sub)" d="M0 0L10 5 0 10Z"/></marker></defs><g fill="none" font-size="24" text-anchor="middle" font-weight="600"><path d="M115 17V79" stroke="var(--sub)" stroke-width="3" marker-end="url(#exHead12)"/>${arrow(route[0], 1, 'a', 250, 43)}${arrow(route[1], 2, 'a', 250, 217)}${arrow(route[2], 3, 'b', 27, 60)}${arrow('M423 100 C503 5 485 229 423 151', 5, 'b', 469, 60)}<circle cx="115" cy="125" r="41" stroke="var(--yes)" stroke-width="3" fill="${odd ? 'var(--sheet)' : 'var(--good)'}"/><circle cx="115" cy="125" r="34" stroke="var(--yes)" stroke-width="2"/><circle cx="385" cy="125" r="41" stroke="var(--accent)" stroke-width="3" fill="${odd ? 'var(--tint)' : 'var(--sheet)'}"/><text x="115" y="133" fill="var(--yes)">E</text><text x="385" y="133" fill="var(--accent)">O</text></g></svg><div class="visits12">${['E', 'O', 'E', 'E'].slice(0, read + 1).map((s, i) => `<span class="${i === read ? 'here12' : ''}"><small>${i ? 'After ' + i : 'Start'}</small><b>${s}</b></span>`).join('')}</div></div>`;
   }
   function repeatButtons() {
-    return `<div class="buttons12">${[0, 1, 2, 3].map(i => `<button aria-pressed="${copies === i}" data-copy="${i}">i = ${i}</button>`).join('')}</div>`;
+    return `<div class="buttons12">${[0, 1, 2, 3].map(i => `<button aria-pressed="${copies === i}" data-copy="${i}">q = ${i}</button>`).join('')}</div>`;
   }
   function drawTheorem(f) {
     const s = conversionIndex,
       host = $('drawing9');
     text('view9', s < 8 ? 'See the idea' : 'General proof');
-    text('key9', s < 8 ? 'Two-state example' : 'Any number of states');
+    text('key9', s < 8 ? 'Two-state example' : f.tag);
     text('phase9', f.tag);
     let html = '';
-    if (s === 0) html = '<div class="chain11"><div>Only a few states</div><div>Many letters to read</div><div>A state must repeat</div><div>A part we can skip or repeat</div></div>';else if (s < 5) html = exampleDFA(s);else if (s === 5) html = `<div class="lab11"><small>Two cuts · three parts</small><div class="split12"><span>x<b>ε</b>Before</span><span>y<b>aa</b>Round trip</span><span>z<b>b</b>After</span></div>${proofDiagram('tipPath12-stage').replace('>q₀<', '>E<').replace('>q<', '>E<').replace('>f<', '>E<').replace('>x<', '>ε<').replace('>y<', '>aa<').replace('>z<', '>b<')}<p>All three visits labelled E are the same state.</p></div>`;else if (s === 6) html = `<div class="lab11"><small>How many copies of y = aa?</small>${repeatButtons()}${wordChips('aa'.repeat(copies) + 'b', 0, 2 * copies)}<strong>${2 * copies} a’s · Even · Accepted</strong><div class="trail12">E${' → O → E'.repeat(copies)} → E</div><p>${copies === 0 ? 'Delete aa. Only b remains.' : copies === 1 ? 'One copy gives the original word.' : 'Every extra aa adds two a’s. The count stays even.'}</p></div>`;else if (s === 7) html = `<div class="lab11"><small>Same word · two different cuts</small><div class="compare12">x = ε, y = a, z = ab${wordChips('aab', 0, 1)}<b class="bad12">Delete y → ab → odd → rejected</b></div><div class="compare12">x = ε, y = aa, z = b${wordChips('aab', 0, 2)}<b class="yes12">Delete y → b → even → accepted</b></div></div>`;else if (s === 8) html = '<div class="lab11"><small>Example with p = 3 states</small><div class="visits12"><span class="here12"><small>Start</small>A</span><span><small>1</small>B</span><span><small>2</small>C</span><span class="here12"><small>3</small>A</span></div><b>4 visits, only 3 different states</b><p>Here A repeats. In another machine, a different state might repeat sooner.</p></div>';else if (s < 12) html = `<div class="lab11">${proofDiagram('tipPath12-stage')}<div class="split12"><span>x<b>j</b>symbols</span><span>y<b>k − j</b>symbols</span><span>z<b>m − k</b>symbols</span></div><p>0 ≤ j &lt; k ≤ p ≤ m &nbsp; · &nbsp; m = |w|</p></div>`;else if (s === 12) html = '<div class="chain11"><div>y has at least one letter</div><div>xy fits within the first p letters</div><div>Every number of copies of y works</div></div>';else html = '<div class="chain11"><div>The lemma gives p</div><div>You choose a long word</div><div>Allow every legal split</div><div>Choose a repeat count that breaks it</div></div>';
+    const diagram = (q = 1) => loopDiagram('pl-stage', q, !reduced());
+    if (s === 0) {
+      html = diagram() + conditions();
+      text('key9', 'Three conditions');
+    } else if (s < 5) html = exampleDFA(s);
+    else if (s === 5) html = `<div class="lab11">${parts()}<b>x = ε &nbsp; · &nbsp; y = aa &nbsp; · &nbsp; z = b</b>
+      <div class="trail12">E → O → E → E</div><p>aa returns to E. Reading b keeps us in E.</p></div>`;
+    else if (s === 6) html = `<div class="lab11"><small>How many copies of y = aa?</small>${repeatButtons()}${wordChips('aa'.repeat(copies) + 'b', 0, 2 * copies)}<strong>${2 * copies} a’s · Even · Accepted</strong><div class="trail12">E${' → O → E'.repeat(copies)} → E</div><p>${copies === 0 ? 'Delete aa. Only b remains.' : copies === 1 ? 'One copy gives the original word.' : 'Every extra aa adds two a’s. The count stays even.'}</p></div>`;
+    else if (s === 7) html = `<div class="lab11"><small>Same word · two different cuts</small><div class="compare12">x = ε, y = a, z = ab${wordChips('aab', 0, 1)}<b class="bad12">Delete y → ab → odd → rejected</b></div><div class="compare12">x = ε, y = aa, z = b${wordChips('aab', 0, 2)}<b class="yes12">Delete y → b → even → accepted</b></div></div>`;
+    else if (s === 8) html = '<div class="lab11"><small>Example with n = 3 states</small><div class="visits12"><span class="here12"><small>Start</small>A</span><span><small>1</small>B</span><span><small>2</small>C</span><span class="here12"><small>3</small>A</span></div><b>4 visits, only 3 different states</b><p>Here A repeats. In another machine, a different state might repeat sooner.</p></div>';
+    else if (s <= 11) html = diagram() + parts();
+    else if (s <= 15) html = diagram(s - 12) + caseRow(s - 12);
+    else if (s === 16) html = conditions();
+    else html = `<div class="lab11"><small>Example · n = 4</small>
+      ${wordChips('aaaabbbb', 2, 2)}<b>↓ Remove the highlighted aa</b>
+      ${wordChips('aabbbb', 0, 0)}<strong>2 a’s ≠ 4 b’s</strong>
+      <p>Any nonempty block from the first four letters removes only a’s.</p></div>`;
     host.innerHTML = html;
     for (const b of host.querySelectorAll('[data-copy]')) b.onclick = () => {
       copies = +b.dataset.copy;
       seekConversion(6);
+      host.querySelector(`[data-copy="${copies}"]`)?.focus({ preventScroll: true });
     };
     motion(host.firstElementChild, {
       opacity: 0,
       transform: 'translateY(5px)'
     }, 0, 240);
   }
+  const lengthSymbol = q => q.id === 'equal' ? 'n' : 'p';
+  const copySymbol = q => q.id === 'equal' ? 'q' : 'i';
   function showSplits(q, force = false) {
     const i = standardExponent(q);
     const cuts = [];
@@ -1716,14 +1736,14 @@ export function mountStudio(host, initialTopic, publish) {
       });
     }
     const ok = cuts.filter(e => e.ok).length;
-    const summaryText = `Check every split for p = ${pumpLength} · ${cuts.length - ok} of ${cuts.length} fail at i = ${i}`;
+    const summaryText = `Check every split for ${lengthSymbol(q)} = ${pumpLength} · ${cuts.length - ok} of ${cuts.length} fail at ${copySymbol(q)} = ${i}`;
     const box = $('cutsBox12');
     const existingSummary = box.querySelector('summary');
     if (!force && !box.open && existingSummary) {
       existingSummary.textContent = summaryText;
       return;
     }
-    box.innerHTML = `<summary>${escapeHtml(summaryText)}</summary><p>Each row uses the same word. Pick a row to see where y sits. For this p we can list every split. The exam proof below covers every possible p.</p><div class="wrap12"><table><thead><tr><th>Choose</th><th>x</th><th>y</th><th>z</th><th>After pumping</th><th>In L?</th></tr></thead><tbody>${cuts.map((e, j) => `<tr><td><button data-cut="${j}" aria-pressed="${e.x === prefixLength && e.t === loopLength}">${j + 1}</button></td><td>${escapeHtml(e.a || 'ε')}</td><td>${escapeHtml(e.b)}</td><td>${escapeHtml(e.c || 'ε')}</td><td>${escapeHtml(e.u.length < 23 ? e.u : 'length ' + e.u.length)}</td><td>${e.ok ? 'Yes' : 'No'}</td></tr>`).join('')}</tbody></table></div>`;
+    box.innerHTML = `<summary>${escapeHtml(summaryText)}</summary><p>Each row uses the same word. Pick a row to see where y sits. For this ${lengthSymbol(q)} we can list every split. The exam proof below covers every possible ${lengthSymbol(q)}.</p><div class="wrap12"><table><thead><tr><th>Choose</th><th>x</th><th>y</th><th>z</th><th>After pumping</th><th>In L?</th></tr></thead><tbody>${cuts.map((e, j) => `<tr><td><button data-cut="${j}" aria-pressed="${e.x === prefixLength && e.t === loopLength}">${j + 1}</button></td><td>${escapeHtml(e.a || 'ε')}</td><td>${escapeHtml(e.b)}</td><td>${escapeHtml(e.c || 'ε')}</td><td>${escapeHtml(e.u.length < 23 ? e.u : 'length ' + e.u.length)}</td><td>${e.ok ? 'Yes' : 'No'}</td></tr>`).join('')}</tbody></table></div>`;
     for (const b of box.querySelectorAll('button')) b.onclick = () => {
       const e = cuts[+b.dataset.cut];
       prefixLength = e.x;
@@ -1745,6 +1765,12 @@ export function mountStudio(host, initialTopic, publish) {
     visible('work9', false);
     text('last9', 'Conclusion ↓');
     $('exam12').innerHTML = `<div class="examTop12"><div class="cap">VTU · BCS503 · Module 2</div><h2>${escapeHtml(q.title)}</h2></div>${examAnswer(q)}<div class="actions12"><button id="print12">Print answer</button><button id="up12">Back to walkthrough ↑</button>${q.make ? '<button id="th12">Study the theorem →</button>' : q === pumpingTheorem ? '<button id="th12">Apply it to aⁿbⁿ →</button>' : ''}</div>`;
+    stopCases?.();
+    stopCases = mountCases($('exam12'));
+    for (const [id, label] of [['length11', 'Length ' + lengthSymbol(q)], ['power11', 'Copies ' + copySymbol(q)]]) {
+      $(id).parentElement.firstChild.textContent = label + ' = ';
+      $(id).setAttribute('aria-label', label);
+    }
     $('print12').onclick = () => {
       stopConversion();
       window.print();
@@ -1776,7 +1802,7 @@ export function mountStudio(host, initialTopic, publish) {
   function explainRepetition(q, e) {
     const box = $('explainMore12');
     if (conversionIndex < 3) {
-      text('explainMore12', conversionIndex === 0 ? 'The example below uses p = ' + pumpLength + ' so you can count the letters. The proof must work for any p.' : '');
+      text('explainMore12', conversionIndex === 0 ? 'The example below uses ' + lengthSymbol(q) + ' = ' + pumpLength + ' so you can count the letters. The proof must work for any ' + lengthSymbol(q) + '.' : '');
       return;
     }
     const rule = 'The highlighted y has ' + e.b.length + ' symbol' + (e.b.length === 1 ? '' : 's') + '. ';
@@ -1789,10 +1815,10 @@ export function mountStudio(host, initialTopic, publish) {
       text('title9', 'Try ' + exponent + ' ' + (exponent === 1 ? 'copy' : 'copies') + ' of y.');
       text('desc9', exponent === 1 ? 'One copy gives the original word. Every legal split passes this case. To contradict the lemma we need a repeat count that fails.' : e.ok ? 'This choice keeps the word inside L. The lemma requires every choice to work. Try the proof value.' : 'This particular split fails. To prove the result we must break all legal splits. Use the proof value to see the general argument.');
       text('subtitle9', 'Your experiment');
-      text('math9', 'i = ' + exponent + ' · ' + (e.ok ? 'Still in L' : 'Outside L'));
+      text('math9', copySymbol(q) + ' = ' + exponent + ' · ' + (e.ok ? 'Still in L' : 'Outside L'));
     }
     const size = e.u.length - e.w.length;
-    box.textContent = 'With p = ' + pumpLength + ' and t = ' + loopLength + ', ' + (size === 0 ? 'the word is unchanged.' : (size < 0 ? 'we remove ' : 'we add ') + Math.abs(size) + ' symbol' + (Math.abs(size) === 1 ? '' : 's') + '.') + ' ' + (e.ok ? 'The word passes.' : 'The word fails.');
+    box.textContent = 'With ' + lengthSymbol(q) + ' = ' + pumpLength + ' and t = ' + loopLength + ', ' + (size === 0 ? 'the word is unchanged.' : (size < 0 ? 'we remove ' : 'we add ') + Math.abs(size) + ' symbol' + (Math.abs(size) === 1 ? '' : 's') + '.') + ' ' + (e.ok ? 'The word passes.' : 'The word fails.');
   }
   const topicNames = ['Language to RE', 'Regular Expression to FA', 'FA to RE (State Elimination Method)', 'FA to RE (Kleene Closure Method)', 'Pumping Lemma for Regular Languages'];
   const tableProblems = conversionProblems.filter(q => q.kleene);
@@ -1819,7 +1845,7 @@ export function mountStudio(host, initialTopic, publish) {
       if (!tokens.every(k => keys.includes(k.normalize('NFKC')))) return;
       const b = document.createElement('button');
       b.className = 'question preview10';
-      const diagram = m ? renderAutomaton(originalGraph(m), 'thumb11-' + i) : q.steps ? `<span class="chalk11">${t === 3 ? q === kleeneTheorems[0] ? 'FA → RE' : 'RE → FA' : 'x · yⁱ · z'}</span>` : `<span class="example11"><small>Example with p = 4</small>${wordChips(q.make(4), 1, 2)}<span>${q.word}</span></span>`;
+      const diagram = m ? renderAutomaton(originalGraph(m), 'thumb11-' + i) : q.steps ? `<span class="chalk11">${t === 3 ? q === kleeneTheorems[0] ? 'FA → RE' : 'RE → FA' : pumpingFormula('x · y^q · z')}</span>` : `<span class="example11"><small>Example with ${lengthSymbol(q)} = 4</small>${wordChips(q.make(4), 1, 2)}<span>${pumpingFormula(q.word)}</span></span>`;
       b.innerHTML = `<span class="mini10">${diagram}</span><span class="info10"><span class="id10"><span>${q.steps ? 'Theorem' : 'Problem'} · ${String(i + 1).padStart(2, '0')}</span><span>See steps →</span></span><strong>${q.title}</strong><span class="src">${src[0]}${src.length > 1 ? ' · +' + (src.length - 1) + ' more' : ''}</span>${q.rule ? '<span class="rule11">' + q.rule + '</span>' : ''}<span class="out10"><small>${m && !q.partial ? 'Final RE' : 'Answer'}</small><code>${result}</code></span>${m ? '<span class="example10">Accepted string &nbsp; <b>' + q.words[0] + '</b></span>' : ''}</span>`;
       b.onclick = () => {
         returnY = scrollY;
@@ -1887,8 +1913,8 @@ export function mountStudio(host, initialTopic, publish) {
       conversionMode = 3;
       text('last9', 'Conclusion ↓');
       pumpLength = 4;
-      prefixLength = 1;
-      loopLength = 2;
+      prefixLength = q.id === 'equal' ? pumpLength - 1 : 1;
+      loopLength = q.id === 'equal' ? 1 : 2;
       exponent = standardExponent(q);
       conversionSteps = proofFrames(q);
       prepareProof(q);
@@ -1907,13 +1933,16 @@ export function mountStudio(host, initialTopic, publish) {
     $('view9').disabled = true;
     $('view9').setAttribute('aria-pressed', 'false');
     text('view9', q.make ? 'Try a split' : 'Follow the proof');
-    text('key9', q.make ? 'Example · p = ' + pumpLength : 'Step ' + (conversionIndex + 1));
+    text('key9', q.make ? 'Example · ' + lengthSymbol(q) + ' = ' + pumpLength : 'Step ' + (conversionIndex + 1));
     text('title9', f.title);
     text('phase9', f.tag);
     text('desc9', f.desc);
     visible('try9', false);
     visible('result9', true);
-    text('math9', f.formula);
+    const formula = pumpingFormula(f.formula);
+    const highlight = (q === pumpingTheorem && [9, 10, 16].includes(conversionIndex)) ||
+      (q.id === 'equal' && [2, 3, 4, 5].includes(conversionIndex));
+    $('math9').innerHTML = highlight ? '<mark>' + formula + '</mark>' : formula;
     text('subtitle9', f.caption);
     if (q === pumpingTheorem) return drawTheorem(f);
     if (q.steps) {
@@ -1939,13 +1968,13 @@ export function mountStudio(host, initialTopic, publish) {
     const split = conversionIndex >= 3,
       pumped = conversionIndex >= 4;
     const counts = s => [...new Set(w)].map(v => symbolCount(s, v) + ' × ' + v).join('  ·  ');
-    const choices = [...new Set([0, 1, 2, standardExponent(q)])];
+    const choices = q.id === 'equal' ? [0, 1, 2, 3] : [...new Set([0, 1, 2, standardExponent(q)])];
     const compare = choices.map(i => {
       const v = pumpWord(q, pumpLength, prefixLength, loopLength, i);
-      return '<button class="case11" data-count="' + i + '" aria-pressed="' + (exponent === i) + '"><b>i = ' + i + '</b><span>' + (['Skip y', 'Keep y', 'Repeat y'][i] || 'Proof value') + '</span><em>' + (v.ok ? 'In L' : 'Outside L') + '</em></button>';
+      return '<button class="case11" data-count="' + i + '" aria-pressed="' + (exponent === i) + '"><b>' + copySymbol(q) + ' = ' + i + '</b><span>' + (['Skip y', 'Keep y', 'Repeat y', 'Three copies'][i] || 'Proof value') + '</span><em>' + (v.ok ? 'In L' : 'Outside L') + '</em></button>';
     }).join('');
     const info = q.id === 'prime' ? 'q = ' + w.length + ' · ' : '';
-    const panel = `<div class="lab11"><p>${q.rule}</p><small>${info}Original · ${counts(w)}</small>${wordChips(w, split ? a.length : 0, split ? b.length : 0)}${split ? `<div class="split11"><span>x = ${a || 'ε'}</span><span>y = ${b}</span><span>z = ${c || 'ε'}</span></div><p>|xy| = ${a.length + b.length} ≤ ${pumpLength} &nbsp; · &nbsp; |y| = ${b.length} ≥ 1</p>` : ''}${pumped ? `<div class="change11"><div class="cases11">${compare}</div><small>${exponent} copies of y · ${counts(u)}</small>${wordChips(u, a.length, b.length * exponent)}<b class="${ok ? 'yes11' : 'no11'}">${ok ? 'Still in L' : 'Outside L'} · length ${u.length}</b><p>${exponent === standardExponent(q) ? 'This example uses the proof’s value of i.' : ok ? 'This choice works. Try the proof’s value of i to break the rule.' : 'This choice also breaks the rule.'}</p></div>` : ''}</div>`;
+    const panel = `<div class="lab11"><p>${q.rule}</p><small>${info}Original · ${counts(w)}</small>${wordChips(w, split ? a.length : 0, split ? b.length : 0)}${split ? `<div class="split11"><span>x = ${a || 'ε'}</span><span>y = ${b}</span><span>z = ${c || 'ε'}</span></div><p><mark>|xy| = ${a.length + b.length} ≤ ${pumpLength}</mark> &nbsp; · &nbsp; <mark>|y| = ${b.length} ≥ 1</mark></p>` : ''}${pumped ? `<div class="change11"><div class="cases11">${compare}</div><small>${exponent} copies of y · ${counts(u)}</small>${wordChips(u, a.length, b.length * exponent)}<b class="${ok ? 'yes11' : 'no11'}">${ok ? 'Still in L' : 'Outside L'} · length ${u.length}</b><p>${exponent === standardExponent(q) ? 'This example uses the proof’s repeat count.' : ok ? 'This choice works. Try the proof’s repeat count to break the rule.' : 'This choice also breaks the rule.'}</p></div>` : ''}</div>`;
     $('drawing9').innerHTML = panel;
     for (const b of $('drawing9').querySelectorAll('.case11')) b.onclick = () => {
       exponent = +b.dataset.count;
@@ -1969,7 +1998,7 @@ export function mountStudio(host, initialTopic, publish) {
       el.value = v;
       text(id + 'out', v);
     }
-    text('standard11', 'Use proof value · i = ' + standardExponent(q));
+    text('standard11', 'Use proof value · ' + copySymbol(q) + ' = ' + standardExponent(q));
   }
   for (const id of ['length11', 'left11', 'size11', 'power11']) $(id).oninput = e => {
     if (!currentProof?.make) return;
@@ -2281,6 +2310,7 @@ export function mountStudio(host, initialTopic, publish) {
       }
     },
     destroy() {
+      stopCases?.();
       events.abort();
       pause();
       clearTimeout(timer);

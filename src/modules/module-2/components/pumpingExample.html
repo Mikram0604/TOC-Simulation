@@ -1,0 +1,36 @@
+<section class="pl-example">
+<small>Worked problem &nbsp; / &nbsp; 6–8 marks</small>
+<h2>Prove that the given language is not regular.</h2>
+<div class="math">L = { a<sup>n</sup>b<sup>n</sup> | n ≥ 0 }</div>
+<h3>Solution</h3>
+<p>Assume that L is regular. Let n be the number of states of a DFA accepting L. We use n as the pumping length. Choose the word with exactly n a’s followed by n b’s.</p>
+<div class="pl-line"><span>w = a<sup>n</sup>b<sup>n</sup> ∈ L</span><span>→</span><span>|w| = <mark>2n ≥ n</mark></span></div>
+<p>By the pumping lemma, w can be split into three substrings x, y and z such that <mark>|xy| ≤ n</mark>, <mark>y ≠ ε</mark> and <mark>xy<sup>q</sup>z ∈ L</mark> for every integer q ≥ 0.</p>
+<h3>Splitting w</h3>
+<p>Take the last a as y, just before the first b.</p>
+<div class="split"><span>w =</span><div><b>a<sup>n−1</sup></b><em>x</em></div><div class="loop"><b>a<sup>1</sup></b><em>y</em></div><div><b>b<sup>n</sup></b><em>z</em></div></div>
+<ol class="note"><li><mark>y = a ≠ ε</mark> &nbsp; ✓</li><li><mark>|xy| = (n − 1) + 1 = n ≤ n</mark> &nbsp; ✓</li></ol>
+<h3>Pump y, q times</h3>
+<div class="math">xy<sup>q</sup>z = a<sup>n−1</sup>a<sup>q</sup>b<sup>n</sup></div>
+<p>For q = 1 we get the original word. Now try q = 0, 2 and 3.</p>
+<div class="demo"><small>Illustration &nbsp; · &nbsp; n = 4 &nbsp; · &nbsp; w = aaaabbbb</small>
+<div id="plTape" class="word"></div><p id="plResult" aria-live="polite"></p>
+<div class="pl-buttons"><button data-q="1">Original</button><button data-q="0">q = 0</button><button data-q="2">q = 2</button><button data-q="3">q = 3</button><button id="plPlay">▶ Play cases</button></div></div>
+<div class="steps">
+<section class="calcs" data-case="0"><h4>Case I &nbsp; · &nbsp; q = 0</h4>
+<div>xy<sup>0</sup>z</div><div>= a<sup>n−1</sup> a<sup>0</sup> b<sup>n</sup></div>
+<div>= a<sup>n−1+0</sup>b<sup>n</sup></div><div>= a<sup>n−1</sup>b<sup>n</sup></div>
+<div class="why">∵ n−1 ≠ n</div><strong>∴ a<sup>n−1</sup>b<sup>n</sup> ∉ L</strong></section>
+<section class="calcs" data-case="2"><h4>Case II &nbsp; · &nbsp; q = 2</h4>
+<div>xy<sup>2</sup>z</div><div>= a<sup>n−1</sup> a<sup>2</sup> b<sup>n</sup></div>
+<div>= a<sup>n−1+2</sup>b<sup>n</sup></div><div>= a<sup>n+1</sup>b<sup>n</sup></div>
+<div class="why">∵ n+1 ≠ n</div><strong>∴ a<sup>n+1</sup>b<sup>n</sup> ∉ L</strong></section>
+<section class="calcs" data-case="3"><h4>Case III &nbsp; · &nbsp; q = 3</h4>
+<div>xy<sup>3</sup>z</div><div>= a<sup>n−1</sup> a<sup>3</sup> b<sup>n</sup></div>
+<div>= a<sup>n−1+3</sup>b<sup>n</sup></div><div>= a<sup>n+2</sup>b<sup>n</sup></div>
+<div class="why">∵ n+2 ≠ n</div><strong>∴ a<sup>n+2</sup>b<sup>n</sup> ∉ L</strong></section></div>
+<h3>Conclusion</h3>
+<p>For this split, pumping y zero, two or three times makes the counts unequal.</p>
+<p>For <b>any allowed split</b>, <mark>|xy| ≤ n</mark> keeps y entirely inside the a’s, so removing the nonempty y always leaves fewer a’s than b’s.</p>
+<p class="end">The pumping lemma requires xy<sup>0</sup>z ∈ L, but <mark>xz ∉ L</mark>. This is a contradiction. <b>Hence L is not regular.</b></p>
+</section>
