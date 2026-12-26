@@ -1,3 +1,4 @@
+import './styles/dashboard'
 import type { ExperimentDefinition, ModuleDefinition, QuizQuestion } from '@/shared/types'
 import { experiments } from './experiments'
 import { ids } from './data/topics'

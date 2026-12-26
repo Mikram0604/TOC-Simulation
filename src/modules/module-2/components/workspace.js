@@ -2,6 +2,7 @@ import bank from './bank.html?raw';
 import language from './language.html?raw';
 import automaton from './automaton.html?raw';
 import conversion from './conversion.html?raw';
+import glass from '../styles/toc-glass.css?inline';
 import css from './studio.css?inline';
 import { currentLesson, lessonUrl, banks as bankNames } from '../data/topics';
 import { paperUrl } from '../data/papers';
@@ -22,9 +23,9 @@ export function mountStudio(host, initialTopic, publish) {
     mode: 'open'
   });
   const root = document.createElement('div');
-  root.className = 'studio';
+  root.className = 'studio toc-glass';
   const style = document.createElement('style');
-  style.textContent = css;
+  style.textContent = css + '\n' + glass;
   root.innerHTML = bank + language + automaton + conversion;
   shadow.replaceChildren(style, root);
   const events = new AbortController();
@@ -103,6 +104,7 @@ export function mountStudio(host, initialTopic, publish) {
     toggle();
   }
   function select(id, i) {
+    if (id === 'tabs') $(id).dataset.active = String(i);
     [...$(id).children].forEach((b, k) => b.setAttribute('aria-pressed', i === k));
   }
   function bind(id, fn, first) {
@@ -2127,37 +2129,6 @@ export function mountStudio(host, initialTopic, publish) {
     window.addEventListener('hashchange', closePicker, { signal });
   }
   const surface = root;
-  function switchTheme(dark) {
-    surface.dataset.theme = dark ? 'night' : 'day';
-    const label = dark ? 'Switch to day mode' : 'Switch to night mode';
-    $('theme11').title = label;
-    $('theme11').setAttribute('aria-label', label);
-    try {
-      localStorage.setItem('automataTheme', surface.dataset.theme);
-    } catch {}
-  }
-  try {
-    switchTheme(localStorage.getItem('automataTheme') === 'night');
-  } catch {
-    switchTheme(false);
-  }
-  $('theme11').onclick = () => {
-    const night = surface.dataset.theme !== 'night';
-    switchTheme(night);
-    if (!reduced()) {
-      const r = $('theme11').getBoundingClientRect(),
-        b = root.getBoundingClientRect();
-      const center = r.left + r.width / 2 - b.left + 'px ' + (r.top + r.height / 2 - b.top) + 'px';
-      root.animate([{
-        clipPath: 'circle(25px at ' + center + ')'
-      }, {
-        clipPath: 'circle(150% at ' + center + ')'
-      }], {
-        duration: 480,
-        easing: 'ease-out'
-      });
-    }
-  };
   let attachments = [],
     attachmentIndex = 0,
     dragDepth = 0;

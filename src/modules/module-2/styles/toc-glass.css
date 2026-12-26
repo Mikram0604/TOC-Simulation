@@ -1,0 +1,312 @@
+/* TOC Virtual Lab | Light glass for standalone pages and module-local views.
+   Load after existing styles and put toc-glass on the outer element.
+   Keep glass.svg beside this file. No Tailwind, JS or external resources. */
+.toc-glass {
+  color-scheme: light;
+  --bg-canvas: #f6f4f2;
+  --bg-surface: #fff;
+  --bg-elevated: #eeeae7;
+  --bg-muted: #dfdcd9;
+  --text-primary: #161514;
+  --text-secondary: #44413f;
+  --text-muted: #605d59;
+  --border-subtle: #d8d4d0;
+  --border-strong: #999590;
+  --accent-primary: #1c1b1a;
+  --accent-primary-soft: #eeebe8;
+  --accent-primary-fg: white;
+  --accent-primary-hover: #373533;
+  --status-accept: #00674e;
+  --status-accept-soft: #e5f6ee;
+  --status-warn-soft: #fff0d9;
+  --status-warn: #88430e;
+  --status-reject: #aa2542;
+  --status-reject-soft: #ffedf1;
+  --status-running: #292726;
+  --status-running-soft: #f0eeec;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: Consolas, "Liberation Mono", monospace;
+  --radius-sm: .625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --glass-fill: linear-gradient(125deg, #ffffffb8, #ffffff57 48%, #ffffffa6);
+  --glass-edge: inset 0 1px 2px #fff, inset 0 -2px 3px #fff, inset 0 0 0 2px #ffffff70,
+    inset 0 0 7px #61554c30, 0 1px 2px #482e1914, 0 9px 20px -8px #3c2c2326;
+  --amber: linear-gradient(135deg, #ffe79c, #ffbf48 58%, #ffdd87);
+
+  /* Compatibility with the older Automata Studio kit. */
+  --action-bg: var(--accent-primary);
+  --action-hover: var(--accent-primary-hover);
+  --canvas: var(--bg-canvas);
+  --sheet: var(--bg-surface);
+  --soft: var(--bg-elevated);
+  --text: var(--text-primary);
+  --sub: var(--text-secondary);
+  --stroke: var(--border-subtle);
+  --accent: var(--accent-primary);
+  --tint: var(--accent-primary-soft);
+  --btn: var(--action-bg);
+  --yes: var(--status-accept);
+  --good: var(--status-accept-soft);
+  --no: var(--status-warn);
+  --warm: var(--status-warn-soft);
+  --error: var(--status-reject);
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  accent-color: var(--accent-primary);
+}
+body.toc-glass { margin: 0; min-height: 100vh; }
+.toc-glass :is(pre, code, .mono, .font-mono) { font-family: var(--font-mono); }
+.toc-glass :is(.toc-page, main) { width: min(1140px, 94%); margin-inline: auto; }
+.toc-glass > header { background: #ffffff78; border-color: #211a1414; backdrop-filter: blur(22px); }
+.toc-glass > header .wrap { width: min(1140px,94%); margin-inline: auto; }
+.toc-glass > header button#theme[aria-label*="theme" i] { display: none; }
+.toc-glass {
+  isolation: isolate;
+}
+
+.toc-glass::before, .toc-glass::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("./glass.svg") right top / min(44vw, 760px) auto no-repeat,
+    radial-gradient(ellipse at 50% 24%, #fff, transparent 66%),
+    linear-gradient(120deg, #f2efed, #e9e5e3 58%, #f9f7f5);
+}
+
+.toc-glass::after {
+  transform: rotate(180deg);
+  background: url("./glass.svg") right top / min(39vw, 680px) auto no-repeat;
+}
+
+.toc-glass :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.toc-glass summary { cursor: pointer; }
+.toc-glass [hidden] { display: none; }
+.toc-glass :is(h1, .lab-title, .lab-question-title, .lab-question) {
+  font: 600 clamp(2rem, 4vw, 3.55rem)/1.12 var(--font-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.toc-glass :is(.lab-question-title, .lab-question) { font-size: clamp(1.7rem, 3.6vw, 3.2rem); }
+
+.toc-glass :is(.lab-glass, .lab-panel, .panel, .toc-card, .switch, .toc-switch) {
+  background: var(--glass-fill);
+  border: 1px solid #fff;
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(16px);
+  border-radius: 20px;
+}
+.toc-glass :is(.lab-panel, .panel) {
+  border-radius: clamp(1.35rem, 3vw, 2.5rem);
+  box-shadow: var(--glass-edge), inset 0 0 14px #897a6a26, 0 18px 36px -19px #58483f42;
+}
+.toc-glass .panel > .split > .paper, .toc-glass .panel > .paper {
+  border-top-left-radius: inherit;
+}
+.toc-glass .panel > .split { border-radius: inherit; }
+.toc-glass :is(.lab-primary, button.bg-accent.text-accent-fg, .toc-run),
+.toc-glass #play {
+  background: linear-gradient(#393836,#151412);
+  color: white;
+  border-color: transparent;
+  box-shadow: inset 0 1px 2px #ffffff60, 0 2px 4px #0002;
+}
+.toc-glass :is(.lab-primary, .toc-run, button.bg-accent.text-accent-fg):hover:enabled,
+.toc-glass #play:hover:enabled { background: #080808; }
+.toc-glass :is(.switch, .toc-switch) { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 26px; }
+.toc-glass :is(.switch, .toc-switch) button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  min-height: 44px;
+  color: var(--text-primary);
+}
+.toc-glass :is(.switch, .toc-switch) button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: linear-gradient(168deg,#fff 15%,#f6f5f4 80%);
+  border-color: #fff;
+  box-shadow: 0 3px 9px #34271e22;
+  font-weight: 700;
+}
+.toc-glass :is(input[type="text"], select) {
+  background: linear-gradient(#edeae869, #ffffffe0);
+  border-radius: .8rem;
+  box-shadow: inset 0 2px 5px #30271f16, 0 1px 1px white;
+}
+
+/* Keep paths, markers and labels in the same colour context. */
+.toc-glass :is(.graph, .toc-states) {
+  --accent-primary: #174eb7;
+  --accent-primary-soft: #dceaff;
+  --accent: var(--accent-primary);
+  --tint: var(--accent-primary-soft);
+}
+.toc-glass :is(.symbols .cursor, .toc-head) {
+  color: #231700;
+  background: var(--amber);
+  border-color: #c27906;
+  box-shadow: inset 0 0 0 2px #fff9, inset 0 0 9px #fff8, 0 5px 13px -4px #c580145e;
+}
+.toc-glass .toc-scroll { max-width: 100%; overflow-x: auto; }
+@media(max-width: 800px) {
+  .toc-glass .panel .paper { border-top-right-radius: inherit; }
+}
+
+/* Optional sliding highlight for exactly three buttons, in DOM order.
+   Bind data-active="0", "1" or "2" to the existing selected index. */
+.toc-glass .toc-tabs {
+  box-sizing: border-box;
+  --side: calc((100% - 8px) / 3);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #fff;
+  border-radius: 999px;
+  padding: 4px;
+  background: linear-gradient(165deg, #fff8, #e4e1df70 55%, #fff6);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--glass-edge);
+}
+.toc-glass .toc-tabs::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px calc(100% - 4px - var(--side)) 4px 4px;
+  border-radius: inherit;
+  border: 1px solid white;
+  background: linear-gradient(168deg, #fff 15%, #f6f5f4 80%);
+  box-shadow: 0 3px 9px #34271e22, inset 0 -2px 4px #5746380d;
+}
+.toc-glass .toc-tabs[data-active="1"]::before { inset-inline: calc(4px + var(--side)); }
+.toc-glass .toc-tabs[data-active="2"]::before { inset-inline: calc(100% - 4px - var(--side)) 4px; }
+.toc-glass .toc-tabs button {
+  min-width: 0;
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  min-height: 46px;
+  border-radius: inherit;
+  font-size: clamp(.84rem, 1.4vw, 1.125rem);
+  font-weight: 500;
+}
+.toc-glass .toc-tabs button:is([aria-pressed="true"], [aria-selected="true"]) { font-weight: 700; }
+.toc-glass .toc-tabs button:hover { background: #ffffff54; }
+@media (prefers-reduced-motion: no-preference) {
+  .toc-glass .toc-tabs::before { transition: left .3s ease, right .3s ease; }
+}
+@media (max-width: 639px) {
+  .toc-glass .toc-tabs {
+    --side: calc((100% - 8px) * .28);
+    grid-template-columns: 28% 44% 28%;
+  }
+}
+/* Module 2 is embedded in the older shared shell. Bound both ribbons
+   to the active workspace, including when the editor replaces the bank. */
+.toc-glass {
+  position: relative;
+  border-radius: 24px;
+  padding: clamp(12px, 2.2vw, 30px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toc-glass::before, .toc-glass::after {
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.studio.toc-glass .top h1, .studio.toc-glass #title11 {
+  font: 600 clamp(1.7rem, 4.5cqw, 3.2rem)/1.12 var(--font-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.studio.toc-glass h2, #builder.toc-glass h2 {
+  font-family: var(--font-display);
+  letter-spacing: -.025em;
+}
+.studio.toc-glass :is(.formula, .formula12, .equation, .math, #equation, #math9, #tape, table),
+#builder.toc-glass table { font-family: var(--font-mono); }
+
+.studio.toc-glass :is(#cards .question, #lab #stage, #learn article, #reverse #player9, #exam12),
+#builder.toc-glass > details {
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge);
+  border: 1px solid white;
+  border-radius: 22px;
+}
+.studio.toc-glass #cards .question {
+  border-radius: 17px;
+  margin-block: 12px;
+}
+.studio.toc-glass #cards .question:hover { background: #ffffffd9; }
+.studio.toc-glass #filters { flex-wrap: wrap; gap: 12px; }
+.studio.toc-glass #tabs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  --side: calc((100% - 8px) / 3);
+  width: min(100%, 440px);
+  gap: 0;
+  padding: 4px;
+}
+.studio.toc-glass #tabs button,
+.studio.toc-glass #tabs button[aria-pressed=true] {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+  padding: 4px;
+  font-size: .9rem;
+}
+.studio.toc-glass #tabs button[aria-pressed=true] { font-weight: 700; }
+.studio.toc-glass :is(#mode, #modes9) button[aria-pressed=true] {
+  background: linear-gradient(168deg, white, #f6f5f4);
+  color: var(--text);
+  box-shadow: 0 3px 9px #34271e22;
+  border-color: white;
+}
+.toc-glass :is(button.primary, button.main9, #nextN, #deck, #runDraft) {
+  background: linear-gradient(#393836, #151412);
+  color: white;
+  border-color: transparent;
+}
+.toc-glass :is(button.primary, button.main9, #nextN, #deck, #runDraft):enabled:hover {
+  background: #080808;
+}
+.toc-glass :is(#plot, #graph, .visual9 svg, .path12, .even12 svg) {
+  --accent-primary: #174eb7;
+  --accent-primary-soft: #dceaff;
+  --accent: var(--accent-primary);
+  --violet: var(--accent);
+  --tint: var(--accent-primary-soft);
+}
+.studio.toc-glass #lab #tape .cursor {
+  background: var(--amber);
+  color: #231700;
+  border-color: #c27906;
+}
+#builder.toc-glass #board {
+  backdrop-filter: none;
+  background: #fffefa;
+}
+.toc-glass :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+.toc-glass :is(#matrix9, #solution, #traceCard, .paperbox) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.studio.toc-glass :focus-visible, #builder.toc-glass :focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+@container (max-width: 480px) {
+  .studio.toc-glass, #builder.toc-glass { padding: 10px; }
+  .studio.toc-glass #tabs button { font-size: .8rem; }
+  .studio.toc-glass #filters { align-items: stretch; }
+}
+@media print {
+  .toc-glass::before, .toc-glass::after { display: none; }
+  .studio.toc-glass #exam12 { box-shadow: none; background: white; }
+}

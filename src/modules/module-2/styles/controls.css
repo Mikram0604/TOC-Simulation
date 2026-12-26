@@ -1,0 +1,44 @@
+/* Light DOM. The shared playback controls are slotted into the studio. */
+.m2-switch, .m2-player > [slot] > div {
+  color-scheme: light;
+  background: linear-gradient(130deg, #ffffffeb, #eeeae7c9);
+  border: 1px solid white;
+  border-radius: 20px;
+  box-shadow: inset 0 1px 3px white, 0 3px 12px #38281d18;
+}
+.m2-switch {
+  width: fit-content;
+  padding: 4px;
+}
+.m2-switch button, .m2-player [slot] button {
+  border-radius: 14px;
+  min-height: 44px;
+  color: #161514;
+  border-color: #d8d4d0;
+  background: #ffffffb8;
+}
+.m2-switch button {
+  border-color: transparent;
+  background: transparent;
+}
+.m2-switch button[aria-pressed=true] {
+  color: #161514;
+  background: linear-gradient(168deg, white, #f6f5f4);
+  box-shadow: 0 3px 9px #34271e22;
+  font-weight: 700;
+}
+.m2-player [slot] button.bg-accent {
+  background: linear-gradient(#393836, #151412);
+  color: white;
+}
+.m2-player [slot] {
+  --accent-primary-rgb: 28 27 26;
+  --accent-primary: #1c1b1a;
+  --text-primary-rgb: 22 21 20;
+  --text-secondary-rgb: 68 65 63;
+  accent-color: #1c1b1a;
+}
+.m2-switch button:focus-visible, .m2-player [slot] :focus-visible {
+  outline: 2px solid #161514;
+  outline-offset: 2px;
+}
