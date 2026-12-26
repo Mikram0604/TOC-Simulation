@@ -1,0 +1,205 @@
+/* The same drawing appears in the walkthrough and printable answer. */
+.pl-graph {
+  margin: 8px auto;
+  max-width: 760px;
+  color: #252d40;
+  break-inside: avoid;
+}
+.studio .pl-graph svg, .studio #drawing9 .pl-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+.studio .pl-graph svg text, .studio #drawing9 .pl-graph svg text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font: 600 21px Georgia, serif;
+  stroke: none;
+  fill: currentColor;
+}
+.pl-loop { color: #174eb7; }
+.pl-sheet, .pl-case, .pl-parts, .pl-rules { color: var(--text); }
+.pl-parts, .pl-cases, .pl-rules {
+  display: grid;
+  gap: 6px;
+  margin: 12px auto;
+  text-align: center;
+  break-inside: avoid;
+}
+.pl-parts, .pl-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-cases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pl-parts > div, .pl-rules > div, .pl-case, .pl-line, .pl-sheet aside {
+  padding: 12px;
+  background: #ffffffb8;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  font-size: .91rem;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.pl-parts > div:nth-child(2) { background: #fff1ca; }
+.pl-parts > strong {
+  grid-column: span 2;
+  border-top: 2px solid currentColor;
+  padding-top: 4px;
+}
+.pl-parts > span { font-weight: 600; padding-top: 6px; }
+.pl-rules b, .pl-parts b, .pl-case span, .pl-case strong, .pl-line {
+  display: block;
+  font: 600 1rem/1.6 var(--font-mono);
+  text-align: center;
+}
+.pl-case { text-align: center; }
+.pl-case b, .pl-sheet h3 {
+  display: inline-block;
+  border-radius: 12px;
+  background: var(--accent-primary-soft);
+  padding: 3px 10px;
+}
+.pl-case strong { color: var(--status-accept); }
+.pl-sheet aside { border-left: 3px solid var(--text); }
+#drawing9 .pl-rules { grid-template-columns: 1fr; }
+#drawing9 .pl-rules > div { padding: 6px; }
+#drawing9 .pl-parts > div { padding: 6px 2px; }
+@container (max-width: 950px) {
+  .pl-cases { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (max-width: 560px) {
+  .pl-cases, .pl-rules { grid-template-columns: 1fr; }
+  .pl-parts > div { padding: 6px 2px; }
+  .pl-graph { overflow-x: auto; }
+  .studio .pl-graph svg, .studio #drawing9 .pl-graph svg { min-width: 420px; }
+}
+@media print {
+  .pl-sheet .pl-graph { max-width: 470px; overflow: visible; }
+  .pl-sheet .pl-cases { grid-template-columns: repeat(4,1fr); }
+  .pl-sheet .pl-rules { grid-template-columns: repeat(3,1fr); }
+  .pl-sheet :is(.pl-case,.pl-line,.pl-rules > div,.pl-parts > div) { padding: 4px; }
+  .pl-sheet :is(.pl-case,.pl-case span,.pl-case strong,.pl-rules > div,.pl-line) { font-size: 12px; }
+  .pl-sheet h3 { break-after: avoid; }
+}
+.studio sup.pl-power {
+  display: inline;
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+  letter-spacing: normal;
+}
+
+/* Conditions recur in the walkthrough, the worked solution and the printed proof. */
+.studio :is(.pl-sheet,.pl-rules,#math9,.lab11) mark {
+  color: #382700;
+  background: #ffedb1;
+  padding: .08em .22em;
+  border-radius: .28em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+#exam12 .pl-sheet {
+  --math-font: "Cambria Math", Cambria, Georgia, serif;
+  container-type: inline-size;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+#exam12 .pl-sheet :is(h2,h3) {
+  display: block;
+  font: 600 clamp(23px, 3.5cqw, 31px)/1.22 Georgia, serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  padding: 0;
+  margin: 32px 0 18px;
+  background: transparent;
+}
+#exam12 .pl-sheet :is(p,li) {
+  font-size: clamp(16px, 2cqw, 18px);
+  line-height: 1.72;
+  color: #35312e;
+  max-width: 78ch;
+  margin: 0 0 16px;
+}
+#exam12 .pl-sheet > section + section {
+  border-top: 1px solid var(--stroke);
+  margin-top: 32px;
+}
+.pl-sheet :is(.pl-rules,.pl-cases,.steps) {
+  gap: 16px;
+  margin: 24px auto;
+}
+.pl-sheet :is(.pl-case,.pl-rules > div,.pl-parts > div) {
+  padding: 18px 12px;
+  font-size: 1rem;
+}
+.pl-sheet :is(.pl-rules b,.pl-parts b,.pl-line,.pl-case span,.pl-case strong) {
+  font: 500 1.32rem/1.65 var(--math-font);
+}
+.pl-sheet .pl-case b { display: block; margin-bottom: 12px; }
+.pl-sheet .pl-line { margin: 22px 0; }
+.pl-sheet .pl-graph { margin: 28px auto; }
+.pl-sheet .pl-example { padding-top: 24px; }
+.pl-example :is(.math,.split) {
+  font: 500 clamp(22px,3.5cqw,30px)/1.55 var(--math-font);
+  letter-spacing: normal;
+  text-align: center;
+  margin: 22px auto;
+}
+.pl-example .split { display: flex; gap: clamp(8px,2cqw,20px); justify-content: center; }
+.pl-example .split :is(b,span) { display: block; padding: 10px 14px; font-weight: 500; }
+.pl-example .split b { background: white; border-radius: 12px; min-width: 64px; }
+.pl-example .split .loop b { background: var(--amber); }
+.pl-example .split em { display: block; font-size: 1.3rem; }
+.pl-example .split em::before { content: "↑"; display: block; color: #174eb7; }
+.pl-example .note { border-left: 3px solid var(--stroke); padding-left: 2.1em; }
+.pl-example .demo {
+  background: #fffc;
+  border-radius: 20px;
+  text-align: center;
+  padding: 22px;
+  margin-block: 26px;
+}
+.pl-example .pl-buttons,.pl-example .word {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pl-example .word { font: 600 1.25rem var(--font-mono); margin: 18px auto; gap: 4px; }
+.pl-example .word span { width: min(8%,38px); padding-block: 8px; background: var(--soft); border-radius: 8px; }
+.pl-example .word .copy { background: var(--amber); }
+.pl-example .word .zero { border: 1px dashed #996200; background: #fff9ea; }
+@media (prefers-reduced-motion: no-preference) {
+  .pl-example .word .copy { animation: pl-copy .4s ease-out; }
+}
+@keyframes pl-copy { from { opacity: 0; transform: translateY(-10px); } }
+#exam12 #plResult { margin: 0 auto 20px; font-weight: 600; }
+.pl-example button { min-height: 44px; font-size: 1rem; }
+.pl-example :is(#plPlay,button[aria-pressed=true]) { background: #211f1d; color: white; }
+.pl-example .steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+#exam12 .pl-example .calcs {
+  background: #fffc;
+  border: 1px solid var(--stroke);
+  padding: clamp(14px,2.2cqw,22px);
+  margin: 0;
+  border-radius: 18px;
+  font: 500 1.35rem/1.6 var(--math-font);
+  break-inside: avoid;
+}
+#exam12 .calcs.active { outline: 2px solid #58534e; }
+.pl-example .calcs h4 { font: 650 1.06rem/1.4 var(--font-sans); border-bottom: 1px solid var(--stroke); padding-bottom: 14px; margin: 0 0 14px; }
+.pl-example .calcs div { margin: 7px 0; }
+.pl-example .calcs .why { font-size: 1.16rem; margin-block: 12px; }
+.pl-example .calcs strong { color: var(--status-reject); display: block; border-top: 1px solid var(--stroke); padding-top: 12px; }
+@container (max-width:700px) {
+  .pl-example .steps,.pl-sheet .pl-rules { grid-template-columns: 1fr; }
+  .pl-example .demo { padding: 14px 6px; }
+  .pl-example .split :is(b,span) { min-width: 0; padding: 8px; }
+  .pl-example .pl-buttons { display: grid; grid-template-columns: repeat(2,1fr); }
+  .pl-example #plPlay { grid-column: 1/-1; }
+}
+@media print {
+  #exam12 .pl-sheet :is(p,li) { font-size: 11pt; line-height: 1.45; }
+  #exam12 .pl-sheet :is(h2,h3) { font-size: 16pt; margin-top: 14px; }
+  #exam12 .pl-example .calcs { padding: 8px; font-size: 12pt; outline: none; }
+  .pl-example .demo { display: none; }
+  .pl-sheet mark { font-weight: bold; }
+}
